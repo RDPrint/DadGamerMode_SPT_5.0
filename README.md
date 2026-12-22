@@ -39,7 +39,7 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 1. Download `DadGamerMode-v5.0.0.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
-   `BepInEx\plugins\dvize.DadGamerMode\dvize.DadGamerMode.dll`
+   `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
 3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.0**.
 
 ---

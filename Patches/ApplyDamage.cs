@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Reflection;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT.Ballistics;
 using EFT.HealthSystem;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 
-namespace dvize.DadGamerMode.Patches
+namespace RDPrint.DadGamerMode.Patches
 {
     internal class ApplyDamage : ModulePatch
     {

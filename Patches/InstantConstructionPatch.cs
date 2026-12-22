@@ -1,13 +1,13 @@
 ﻿using System.Reflection;
 using System.Threading.Tasks;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT.Hideout;
 using HarmonyLib;
 using Il2CppSystem.Threading;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 
-namespace dvize.DadGamerMode.Patches
+namespace RDPrint.DadGamerMode.Patches
 {
     internal class InstantConstructionPatch : ModulePatch
     {

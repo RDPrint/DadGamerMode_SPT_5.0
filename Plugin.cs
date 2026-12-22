@@ -5,7 +5,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using BepInEx.Unity.IL2CPP.Configuration;
-using dvize.DadGamerMode.Features;
+using RDPrint.DadGamerMode.Features;
 using EFT;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -14,7 +14,7 @@ using VersionChecker;
 
 [assembly: TarkovVersion(48982)]
 
-namespace dvize.GodModeTest
+namespace RDPrint.DadGamerMode
 {
     [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.0")]
     [BepInDependency("com.sptushonka.core")]
@@ -138,19 +138,19 @@ namespace dvize.GodModeTest
                 null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 1 }));
 
             new NewGamePatch().Enable();
-            new DadGamerMode.Patches.ApplyDamage().Enable();
-            new DadGamerMode.Patches.DestroyBodyPartPatch().Enable();
-            new DadGamerMode.Patches.OnWeightUpdatedPatch().Enable();
-            new DadGamerMode.Patches.InstantUpdatePatch().Enable();
-            new DadGamerMode.Patches.InstantConstructionPatch().Enable();
-            new DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
-            new DadGamerMode.Patches.PauseTickListenerUpdatePatch().Enable();
-            new DadGamerMode.Patches.PauseTickListenerFixedUpdatePatch().Enable();
-            new DadGamerMode.Patches.PauseTickListenerLateUpdatePatch().Enable();
-            new DadGamerMode.Patches.PauseHealthUpdatePatch().Enable();
-            new DadGamerMode.Patches.PauseEndByTimerPatch().Enable();
-            new DadGamerMode.Patches.PauseGameTimerPastTimePatch().Enable();
-            new DadGamerMode.Patches.PauseTimerPanelPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.ApplyDamage().Enable();
+            new RDPrint.DadGamerMode.Patches.DestroyBodyPartPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.OnWeightUpdatedPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.InstantUpdatePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseTickListenerUpdatePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseTickListenerFixedUpdatePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseTickListenerLateUpdatePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseHealthUpdatePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseEndByTimerPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseGameTimerPastTimePatch().Enable();
+            new RDPrint.DadGamerMode.Patches.PauseTimerPanelPatch().Enable();
         }
 
         internal class NewGamePatch : ModulePatch

@@ -1,5 +1,5 @@
 ﻿using System.Reflection;
-using dvize.DadGamerMode.Features;
+using RDPrint.DadGamerMode.Features;
 using EFT;
 using EFT.HealthSystem;
 using EFT.UI.BattleTimer;
@@ -7,7 +7,7 @@ using HarmonyLib;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 
-namespace dvize.DadGamerMode.Patches
+namespace RDPrint.DadGamerMode.Patches
 {
     internal class PauseTickListenerUpdatePatch : ModulePatch
     {

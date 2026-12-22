@@ -1,13 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
-using dvize.GodModeTest;
+using RDPrint.DadGamerMode;
 using EFT.Hideout;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 
-namespace dvize.DadGamerMode.Patches
+namespace RDPrint.DadGamerMode.Patches
 {
     internal class InstantUpdatePatch : ModulePatch
     {
