@@ -1,0 +1,62 @@
+﻿# DadGamerMode (SPT 5.0)
+
+This is an updated community port of **SPT Dad Gamer Mode** for **Single Player Tarkov (SPT) 5.0** (Escape from Tarkov `1.3.5.1` / build `48982`, Unity 6 IL2CPP, BepInEx 6 / BepInXDX, .NET 10).
+
+> **Credits & Ownership Notice**  
+> All original code and the original idea are the property of **[dvize](https://github.com/dvize/DadGamerMode)**.  
+> This fork and update exist solely to keep the mod working on SPT 5.0.
+
+---
+
+## Features (Configuration Manager)
+
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.0** to configure:
+
+- **1. Health**
+  - **Godmode**: Invincible to all damage except fall damage.
+  - **Keep 1 Health** (`All` / `Head And Thorax`): Prevents selected body parts from dropping to zero or being destroyed.
+  - **Ignore Headshot Damage**: Negates incoming headshot damage.
+  - **Percentage Headshot Damage** / **% Damage Received Value (Only Head)** / **% Damage Received Value (All Body)**: Scale incoming damage percentages independently.
+- **2. COD**
+  - **CODMode**: Automatically regenerates body part HP over time after avoiding damage for **CODMode Heal Wait** seconds.
+  - **CODMode Bleeding Damage**: Toggle whether bleeding and fractures still apply while COD Mode is active.
+- **3. QOL**
+  - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
+  - **Infinite Stamina / Energy / Hydration**: Prevents stamina, hands stamina, oxygen, energy, and hydration drain.
+  - **Instant Production / Instant Construction**: Instantly completes hideout item crafting (excluding Bitcoin farm/fuel) and hideout area construction/upgrades.
+  - **Enable Reload/Unload Mag Speed**: Adjust magazine load/unload time multipliers.
+  - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
+  - **Item Total Weight %**: Scale total carried equipment weight.
+- **4. Pause**
+  - **Enable Pause**: Enables full in-raid pausing.
+  - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
+  - **Mute Audio When Paused**: Mutes all game audio while paused.
+  - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey.
+
+---
+
+## Installation
+
+1. Download `DadGamerMode-v5.0.0.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
+   `BepInEx\plugins\dvize.DadGamerMode\dvize.DadGamerMode.dll`
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.0**.
+
+---
+
+## Changelog
+
+### v5.0.0 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- Ported from SPT 4.1.7 (Mono / BepInEx 5 / .NET Framework) to **SPT 5.0** (**IL2CPP / BepInXDX / .NET 10**):
+  - Migrated plugin entry point from `BaseUnityPlugin` (`Awake`) to `BasePlugin` (`Load`), referencing `BepInEx.Unity.IL2CPP` and `SPTushonka.Modules` (`5.0.0`).
+  - Added required `IntPtr` IL2CPP constructors to all `MonoBehaviour` components (`CODModeComponent`, `EnergyComponent`, `HydrationComponent`, `NoFallingDamageComponent`, `MaxStaminaComponent`, `MagReloadSpeed`, `PauseComponent`).
+  - Updated `EnergyChangedEvent` / `HydrationChangedEvent` handlers (`(float, IHealthEffect)`) and `InstantConstructionPatch` (`AreaData.WaitUpgradeTime` + `AreaData.InitProfileData` using `Il2CppSystem.Threading.Tasks.Task` conversions).
+  - Updated `PauseComponent` and `PausePatches` for IL2CPP (`GameWorldUnityTickListener`, `GameTimer._start`/`_escape`, `TimerPanel._dateTime`, `Il2CppSystem.DateTime`/`TimeSpan` conversions, Unity 6 `FindFirstObjectByType`/`FindObjectsByType`), and `BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut`.
+  - Updated `[assembly: TarkovVersion(48982)]` and version check (`Environment.ProcessPath`).
+  - Built and verified with `SPTushonka.Analyzers.IL2CPP` (`0` warnings, `0` errors).
+
+---
+
+## License
+
+MIT License — see [LICENSE.txt](LICENSE.txt). Original mod by **dvize**.

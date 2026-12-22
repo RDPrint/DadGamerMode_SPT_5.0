@@ -1,0 +1,283 @@
+﻿using System;
+using BepInEx.Logging;
+using Comfort.Common;
+using dvize.GodModeTest;
+using EFT;
+using EFT.UI.BattleTimer;
+using SPTushonka.Reflection.Il2Cpp;
+using UnityEngine;
+
+namespace dvize.DadGamerMode.Features
+{
+    internal class PauseComponent : MonoBehaviour
+    {
+        public PauseComponent(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        private GameWorld _gameWorld;
+        private Player _player;
+        private GamePlayerOwner _gamePlayerOwner;
+        private AbstractGame _abstractGame;
+        private GameTimer _gameTimer;
+
+        private DateTime _pausedUtc;
+        private float _savedTimeScale = 1f;
+        private bool _savedPlayerOwnerEnabled = true;
+
+        private GUIStyle _bannerBoxStyle;
+        private GUIStyle _bannerTitleStyle;
+        private GUIStyle _bannerSubStyle;
+
+        internal static bool IsPaused { get; private set; }
+        internal static TimeSpan FrozenPastTime { get; private set; }
+
+        private static ManualLogSource Logger => dadGamerPlugin.Logger;
+
+        internal static void Enable(GameWorld gameWorld)
+        {
+            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<PauseComponent>() == null)
+            {
+                gameWorld.gameObject.AddComponent<PauseComponent>();
+                Logger?.LogDebug("DadGamerMode: PauseComponent enabled");
+            }
+        }
+
+        private void Start()
+        {
+            IsPaused = false;
+            FrozenPastTime = TimeSpan.Zero;
+            dadGamerPlugin.PauseEnabled.SettingChanged += OnPauseEnabledChanged;
+        }
+
+        private void OnPauseEnabledChanged(object sender, EventArgs e)
+        {
+            if (!dadGamerPlugin.PauseEnabled.Value && IsPaused)
+            {
+                Unpause();
+            }
+        }
+
+        private void Update()
+        {
+            if (!dadGamerPlugin.PauseEnabled.Value)
+            {
+                if (IsPaused)
+                {
+                    Unpause();
+                }
+                return;
+            }
+
+            if (!IsRaidReady())
+            {
+                return;
+            }
+
+            if (dadGamerPlugin.PauseHotkey.Value.IsDown())
+            {
+                if (IsPaused)
+                {
+                    Unpause();
+                }
+                else
+                {
+                    Pause();
+                }
+            }
+        }
+
+        private bool IsRaidReady()
+        {
+            if (_gameWorld == null)
+            {
+                _gameWorld = Singleton<GameWorld>.Instance;
+                if (_gameWorld == null)
+                {
+                    return false;
+                }
+            }
+
+            if (_player == null)
+            {
+                _player = _gameWorld.MainPlayer;
+                if (_player == null)
+                {
+                    return false;
+                }
+            }
+
+            if (_gamePlayerOwner == null)
+            {
+                _gamePlayerOwner = _player.GetComponent<GamePlayerOwner>();
+                if (_gamePlayerOwner == null)
+                {
+                    return false;
+                }
+            }
+
+            if (_gamePlayerOwner is HideoutPlayerOwner)
+            {
+                return false;
+            }
+
+            return _gamePlayerOwner.State == PlayerOwner.EState.Started;
+        }
+
+        private void Pause()
+        {
+            if (IsPaused)
+            {
+                return;
+            }
+
+            _abstractGame = UnityEngine.Object.FindFirstObjectByType<AbstractGame>();
+            _gameTimer = _abstractGame != null ? _abstractGame.GameTimer : null;
+            FrozenPastTime = _gameTimer != null ? _gameTimer.GetPastTime().ToManaged() : TimeSpan.Zero;
+            _pausedUtc = DateTime.UtcNow;
+
+            IsPaused = true;
+
+            _savedTimeScale = Time.timeScale > 0f ? Time.timeScale : 1f;
+            Time.timeScale = 0f;
+
+            if (dadGamerPlugin.PauseAudio.Value)
+            {
+                AudioListener.pause = true;
+            }
+
+            if (_gamePlayerOwner != null)
+            {
+                _savedPlayerOwnerEnabled = _gamePlayerOwner.enabled;
+                _gamePlayerOwner.enabled = false;
+            }
+
+            Logger?.LogInfo("DadGamerMode: Raid paused");
+        }
+
+        private void Unpause()
+        {
+            if (!IsPaused)
+            {
+                return;
+            }
+
+            TimeSpan elapsedPaused = DateTime.UtcNow - _pausedUtc;
+            ShiftTimers(elapsedPaused);
+
+            if (_gamePlayerOwner != null)
+            {
+                _gamePlayerOwner.enabled = _savedPlayerOwnerEnabled;
+            }
+
+            AudioListener.pause = false;
+            Time.timeScale = _savedTimeScale > 0f ? _savedTimeScale : 1f;
+            IsPaused = false;
+
+            Logger?.LogInfo($"DadGamerMode: Raid unpaused (paused for {elapsedPaused:mm\\:ss})");
+        }
+
+        private void ShiftTimers(TimeSpan elapsedPaused)
+        {
+            if (elapsedPaused <= TimeSpan.Zero)
+            {
+                return;
+            }
+
+            if (_gameTimer != null)
+            {
+                if (_gameTimer._start != null && _gameTimer._start.HasValue)
+                {
+                    DateTime shiftedStart = _gameTimer._start.Value.ToManaged().Add(elapsedPaused);
+                    _gameTimer._start = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedStart.ToIl2Cpp());
+                }
+
+                if (_gameTimer._escape != null && _gameTimer._escape.HasValue)
+                {
+                    DateTime shiftedEscape = _gameTimer._escape.Value.ToManaged().Add(elapsedPaused);
+                    _gameTimer._escape = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedEscape.ToIl2Cpp());
+                }
+            }
+
+            var panels = UnityEngine.Object.FindObjectsByType<TimerPanel>(FindObjectsSortMode.None);
+            if (panels != null)
+            {
+                foreach (TimerPanel panel in panels)
+                {
+                    if (panel == null)
+                    {
+                        continue;
+                    }
+
+                    DateTime dt = panel._dateTime.ToManaged();
+                    if (dt != DateTime.MinValue)
+                    {
+                        panel._dateTime = dt.Add(elapsedPaused).ToIl2Cpp();
+                    }
+                }
+            }
+
+            if (_gameWorld != null && _gameWorld.GameDateTime != null)
+            {
+                _gameWorld.GameDateTime._realtimeSinceStartup += (float)elapsedPaused.TotalSeconds;
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (!IsPaused || !dadGamerPlugin.ShowPauseOverlay.Value)
+            {
+                return;
+            }
+
+            if (_bannerBoxStyle == null)
+            {
+                _bannerBoxStyle = new GUIStyle(GUI.skin.box);
+                _bannerTitleStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 24,
+                    fontStyle = FontStyle.Bold
+                };
+                _bannerTitleStyle.normal.textColor = Color.white;
+
+                _bannerSubStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 13
+                };
+                _bannerSubStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            }
+
+            TimeSpan pausedFor = DateTime.UtcNow - _pausedUtc;
+            float width = 340f;
+            float height = 74f;
+            Rect rect = new Rect((Screen.width - width) * 0.5f, 28f, width, height);
+
+            GUI.Box(rect, string.Empty, _bannerBoxStyle);
+            GUI.Label(new Rect(rect.x, rect.y + 8f, width, 32f), "PAUSED", _bannerTitleStyle);
+            GUI.Label(
+                new Rect(rect.x, rect.y + 42f, width, 22f),
+                $"Press {dadGamerPlugin.PauseHotkey.Value} to resume ({pausedFor:mm\\:ss})",
+                _bannerSubStyle);
+        }
+
+        private void OnDestroy()
+        {
+            dadGamerPlugin.PauseEnabled.SettingChanged -= OnPauseEnabledChanged;
+
+            if (IsPaused)
+            {
+                Unpause();
+            }
+            else
+            {
+                if (Time.timeScale == 0f)
+                {
+                    Time.timeScale = 1f;
+                }
+                AudioListener.pause = false;
+            }
+        }
+    }
+}
