@@ -36,6 +36,8 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<float> CODModeHealRate { get; set; }
         public static ConfigEntry<float> CODModeHealWait { get; set; }
         public static ConfigEntry<bool> CODBleedingDamageToggle { get; set; }
+        public static ConfigEntry<bool> CODAutoHealBleeds { get; set; }
+        public static ConfigEntry<bool> CODAutoHealBrokenLimbs { get; set; }
         public static ConfigEntry<bool> InstantProductionEnabled { get; set; }
         public static ConfigEntry<bool> InstantConstructionEnabled { get; set; }
         public static ConfigEntry<bool> ToggleReloadUnloadSpeed { get; set; }
@@ -84,15 +86,21 @@ namespace RDPrint.DadGamerMode
                 new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = true, Order = 3 }));
 
             CODModeToggle = Config.Bind("2. COD", "CODMode", false, new ConfigDescription("Gradually heals all your damage over time including bleeds and fractures",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 6 }));
 
             CODModeHealRate = Config.Bind("2. COD", "CODMode Heal Rate", 10f, new ConfigDescription("Sets How Fast You Heal",
-                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false, Order = 3 }));
+                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false, Order = 5 }));
 
             CODModeHealWait = Config.Bind("2. COD", "CODMode Heal Wait", 10f, new ConfigDescription("Sets How Long You Have to Wait in Seconds with no damage before healing starts",
-                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false, Order = 2 }));
+                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { IsAdvanced = false, ShowRangeAsPercent = false, Order = 4 }));
 
             CODBleedingDamageToggle = Config.Bind("2. COD", "CODMode Bleeding Damage", false, new ConfigDescription("You still get bleeding and fractures for COD Mode",
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 3 }));
+
+            CODAutoHealBleeds = Config.Bind("2. COD", "CODMode Auto Heal Bleeds", true, new ConfigDescription("Automatically cure light and heavy bleeding when COD Mode heals",
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 2 }));
+
+            CODAutoHealBrokenLimbs = Config.Bind("2. COD", "CODMode Auto Heal Broken Limbs", true, new ConfigDescription("Automatically heal fractures and restore broken/blacked limbs when COD Mode heals",
                 null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 1 }));
 
             NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("No Falling Damage",

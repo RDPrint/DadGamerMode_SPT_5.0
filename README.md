@@ -20,6 +20,8 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 - **2. COD**
   - **CODMode**: Automatically regenerates body part HP over time after avoiding damage for **CODMode Heal Wait** seconds.
   - **CODMode Bleeding Damage**: Toggle whether bleeding and fractures still apply while COD Mode is active.
+  - **CODMode Auto Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
+  - **CODMode Auto Heal Broken Limbs**: Automatically cures fractures and restores broken/blacked limbs when COD Mode heals.
 - **3. QOL**
   - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
   - **Infinite Stamina / Energy / Hydration**: Prevents stamina, hands stamina, oxygen, energy, and hydration drain.
@@ -48,6 +50,7 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 ## Changelog
 
 ### v5.0.0 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **COD Mode Bleed & Limb Fix + Toggles (`2. COD`)**: Fixed COD Mode curing of light bleeds, heavy bleeds, fractures, and broken/blacked limbs under IL2CPP, and added separate **CODMode Auto Heal Bleeds** and **CODMode Auto Heal Broken Limbs** checkboxes.
 - **Keep 1 Health & Multi-Raid Fix**: Fixed **Keep 1 Health** (both `"All"` and `"Head And Thorax"` modes) so protected body parts clamp cleanly at **1 HP** and cannot be dropped below 1 HP or killed via spillover damage (`ChangeHealth` / `SpreadOverDamage`) or lethal checks (`Kill`), and hardened raid components across consecutive raids.
 - **New Feature — Enemy Stormtrooper Aim (`3. QOL`)**: Added an **Enemy Stormtrooper Aim** toggle and **Enemy Aim Accuracy** dropdown (`25%`, `50%`, `75%`, `100%`) that scales AI aim scatter (including raid bosses) live mid-raid.
 - Ported from SPT 4.1.7 (Mono / BepInEx 5 / .NET Framework) to **SPT 5.0** (**IL2CPP / BepInXDX / .NET 10**):
