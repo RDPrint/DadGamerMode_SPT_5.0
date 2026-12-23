@@ -27,6 +27,7 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Enable Reload/Unload Mag Speed**: Adjust magazine load/unload time multipliers.
   - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
   - **Item Total Weight %**: Scale total carried equipment weight.
+  - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
 - **4. Pause**
   - **Enable Pause**: Enables full in-raid pausing.
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
@@ -47,6 +48,8 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 ## Changelog
 
 ### v5.0.0 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Keep 1 Health & Multi-Raid Fix**: Fixed **Keep 1 Health** (both `"All"` and `"Head And Thorax"` modes) so protected body parts clamp cleanly at **1 HP** and cannot be dropped below 1 HP or killed via spillover damage (`ChangeHealth` / `SpreadOverDamage`) or lethal checks (`Kill`), and hardened raid components across consecutive raids.
+- **New Feature — Enemy Stormtrooper Aim (`3. QOL`)**: Added an **Enemy Stormtrooper Aim** toggle and **Enemy Aim Accuracy** dropdown (`25%`, `50%`, `75%`, `100%`) that scales AI aim scatter (including raid bosses) live mid-raid.
 - Ported from SPT 4.1.7 (Mono / BepInEx 5 / .NET Framework) to **SPT 5.0** (**IL2CPP / BepInXDX / .NET 10**):
   - Migrated plugin entry point from `BaseUnityPlugin` (`Awake`) to `BasePlugin` (`Load`), referencing `BepInEx.Unity.IL2CPP` and `SPTushonka.Modules` (`5.0.0`).
   - Added required `IntPtr` IL2CPP constructors to all `MonoBehaviour` components (`CODModeComponent`, `EnergyComponent`, `HydrationComponent`, `NoFallingDamageComponent`, `MaxStaminaComponent`, `MagReloadSpeed`, `PauseComponent`).
