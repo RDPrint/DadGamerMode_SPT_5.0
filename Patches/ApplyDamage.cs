@@ -63,6 +63,7 @@ namespace RDPrint.DadGamerMode.Patches
         }
 
         [PatchPrefix]
+        [HarmonyPriority(Priority.First)]
         private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart, ref float damage, ref float __result)
         {
             try
@@ -94,6 +95,13 @@ namespace RDPrint.DadGamerMode.Patches
 
                     if (dadGamerPlugin.Keep1Health.Value && HealthHelpers.IsKeep1HealthProtected(bodyPart))
                     {
+                        if (float.IsNaN(damage) || float.IsInfinity(damage))
+                        {
+                            damage = 0f;
+                            __result = 0f;
+                            return false;
+                        }
+
                         ValueStruct currentHealth = __instance.GetBodyPartHealth(bodyPart, false);
                         float minAllowed = Mathf.Max(HealthHelpers.MinProtectedHealth, currentHealth.Minimum);
 
@@ -141,10 +149,21 @@ namespace RDPrint.DadGamerMode.Patches
         }
 
         [PatchPrefix]
+        [HarmonyPriority(Priority.First)]
         private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart, ref float value)
         {
             try
             {
+                if (float.IsNaN(value) || float.IsInfinity(value))
+                {
+                    if (HealthHelpers.IsLocalPlayer(__instance))
+                    {
+                        value = 0f;
+                        return false;
+                    }
+                    return true;
+                }
+
                 if (value >= 0f || !HealthHelpers.IsLocalPlayer(__instance))
                 {
                     return true;

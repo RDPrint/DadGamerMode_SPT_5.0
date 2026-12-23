@@ -6,9 +6,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>RDPrint.DadGamerMode</AssemblyName>
     <RootNamespace>RDPrint.DadGamerMode</RootNamespace>
-    <Version>5.0.0</Version>
-    <AssemblyVersion>5.0.0.0</AssemblyVersion>
-    <FileVersion>5.0.0.0</FileVersion>
+    <Version>5.0.1</Version>
+    <AssemblyVersion>5.0.1.0</AssemblyVersion>
+    <FileVersion>5.0.1.0</FileVersion>
     <Product>RDPrint.DadGamerMode</Product>
     <Company>RDPrint</Company>
     <Description>GodMode and QoL difficulty options for SPT 5.0</Description>

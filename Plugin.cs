@@ -16,7 +16,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.0")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.1")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -48,7 +48,11 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> StormtrooperAimEnabled { get; set; }
         public static ConfigEntry<string> StormtrooperAimAccuracy { get; set; }
         private static readonly string[] StormtrooperAimAccuracyList = new string[] { "25%", "50%", "75%", "100%" };
+        public static ConfigEntry<bool> FasterLootSearch { get; set; }
+        public static ConfigEntry<string> LootSearchSpeed { get; set; }
+        private static readonly string[] LootSearchSpeedList = new string[] { "Instant", "2x Faster", "5x Faster", "10x Faster" };
         public static ConfigEntry<bool> PauseEnabled { get; set; }
+        public static ConfigEntry<bool> AutoPauseOnFocusLoss { get; set; }
         public static ConfigEntry<KeyboardShortcut> PauseHotkey { get; set; }
         public static ConfigEntry<bool> PauseAudio { get; set; }
         public static ConfigEntry<bool> ShowPauseOverlay { get; set; }
@@ -104,45 +108,54 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 1 }));
 
             NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("No Falling Damage",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 13 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 15 }));
 
             MaxStaminaToggle = Config.Bind("3. QOL", "Infinite Stamina", false, new ConfigDescription("Stamina Never Drains",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 12 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 14 }));
 
             MaxEnergyToggle = Config.Bind("3. QOL", "Infinite Energy", false, new ConfigDescription("Energy Never Drains so no eating",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 11 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 13 }));
 
             MaxHydrationToggle = Config.Bind("3. QOL", "Infinite Hydration", false, new ConfigDescription("Hydration never drains so no drinking",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 10 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 12 }));
 
             InstantProductionEnabled = Config.Bind("3. QOL", "Instant Production", false, new ConfigDescription("Produce Items Instantly",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 9 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 11 }));
 
             InstantConstructionEnabled = Config.Bind("3. QOL", "Instant Construction", false, new ConfigDescription("Construct Hideout Upgrades Instantly",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 8 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 10 }));
 
             ToggleReloadUnloadSpeed = Config.Bind("3. QOL", "Enable Reload/Unload Mag Speed", false, new ConfigDescription("Enable the options for setting the mag reload/unload speed",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 7 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 9 }));
 
             ReloadSpeed = Config.Bind("3. QOL", "Reload Mag Speed", 0.85f, new ConfigDescription("Magazine Reload Speed Multiplier (smaller is faster)",
-                new AcceptableValueRange<float>(0f, 0.85f), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 6 }));
+                new AcceptableValueRange<float>(0f, 0.85f), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 8 }));
 
             UnloadSpeed = Config.Bind("3. QOL", "Unload Mag Speed", 0.3f, new ConfigDescription("Magazine Unload Speed Multiplier (smaller is faster)",
-                new AcceptableValueRange<float>(0f, 0.3f), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 5 }));
+                new AcceptableValueRange<float>(0f, 0.3f), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 7 }));
 
             enemyDamageMultiplier = Config.Bind("3. QOL", "Enemy Damage Multiplier", 1f, new ConfigDescription("Multiply Damage Given to Enemies (Default is 1)",
-                new AcceptableValueRange<float>(1, 20), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 4 }));
+                new AcceptableValueRange<float>(1, 20), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 6 }));
 
             totalWeightReductionPercentage = Config.Bind("3. QOL", "Item Total Weight % (100 is normal)", 100, new ConfigDescription("Percentage to reduce the items total weight. Must set before raid",
-                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 3 }));
+                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 5 }));
 
             StormtrooperAimEnabled = Config.Bind("3. QOL", "Enemy Stormtrooper Aim", false, new ConfigDescription("Reduces aim accuracy for all AI enemies, including raid bosses (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 4 }));
 
             StormtrooperAimAccuracy = Config.Bind("3. QOL", "Enemy Aim Accuracy", "50%", new ConfigDescription("Accuracy preset for all enemies when Enemy Stormtrooper Aim is enabled (100% is normal)",
-                new AcceptableValueList<string>(StormtrooperAimAccuracyList), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 1 }));
+                new AcceptableValueList<string>(StormtrooperAimAccuracyList), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 3 }));
+
+            FasterLootSearch = Config.Bind("3. QOL", "Faster Loot Search", false, new ConfigDescription("Speed up searching containers, rigs, pockets, and backpacks (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 2 }));
+
+            LootSearchSpeed = Config.Bind("3. QOL", "Loot Search Speed", "2x Faster", new ConfigDescription("Search speed preset when Faster Loot Search is enabled",
+                new AcceptableValueList<string>(LootSearchSpeedList), new ConfigurationManagerAttributes { IsAdvanced = false, Order = 1 }));
 
             PauseEnabled = Config.Bind("4. Pause", "Enable Pause", false, new ConfigDescription("Enable the full game pause hotkey during raids",
+                null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 5 }));
+
+            AutoPauseOnFocusLoss = Config.Bind("4. Pause", "Auto-Pause on Alt-Tab", false, new ConfigDescription("Automatically pause the raid when the game loses window focus (e.g. Alt-Tab)",
                 null, new ConfigurationManagerAttributes { IsAdvanced = false, Order = 4 }));
 
             PauseHotkey = Config.Bind("4. Pause", "Pause Hotkey", new KeyboardShortcut(KeyCode.End), new ConfigDescription("Hotkey to pause and unpause the entire game and raid timer",
@@ -162,6 +175,9 @@ namespace RDPrint.DadGamerMode
             new RDPrint.DadGamerMode.Patches.KillPatch().Enable();
             new RDPrint.DadGamerMode.Patches.OnWeightUpdatedPatch().Enable();
             new RDPrint.DadGamerMode.Patches.StormtrooperAimPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.SearchInstantPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.SearchAttentionSpeedPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.SearchBuffSpeedPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();

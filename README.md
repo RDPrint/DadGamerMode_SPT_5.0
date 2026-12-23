@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.0** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.1** to configure:
 
 - **1. Health**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -30,8 +30,10 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
   - **Item Total Weight %**: Scale total carried equipment weight.
   - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
+  - **Faster Loot Search** & **Loot Search Speed** (`Instant`, `2x Faster`, `5x Faster`, `10x Faster`): Speeds up or makes instant searching containers, rigs, pockets, and backpacks, changeable live mid-raid.
 - **4. Pause**
   - **Enable Pause**: Enables full in-raid pausing.
+  - **Auto-Pause on Alt-Tab**: Automatically pauses the raid when the game loses window focus (e.g., Alt-Tab).
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
   - **Mute Audio When Paused**: Mutes all game audio while paused.
   - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey.
@@ -40,14 +42,19 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.0.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.1.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.0**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.1**.
 
 ---
 
 ## Changelog
+
+### v5.0.1 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **New Feature — Faster Loot Search (`3. QOL`)**: Added a **Faster Loot Search** toggle and **Loot Search Speed** dropdown (`Instant`, `2x Faster`, `5x Faster`, `10x Faster`) to speed up searching containers, rigs, pockets, and backpacks (changeable live mid-raid).
+- **New Feature — Auto-Pause on Alt-Tab (`4. Pause`)**: Added an **Auto-Pause on Alt-Tab** toggle that automatically pauses the raid if the game loses window focus.
+- **Keep 1 Health Hardening**: Increased Harmony patch priority (`Priority.First`) and added `NaN`/`Infinity` damage guards so other health or combat mods cannot bypass **Keep 1 Health** protection.
 
 ### v5.0.0 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **COD Mode Bleed & Limb Fix + Toggles (`2. COD`)**: Fixed COD Mode curing of light bleeds, heavy bleeds, fractures, and broken/blacked limbs under IL2CPP, and added separate **CODMode Auto Heal Bleeds** and **CODMode Auto Heal Broken Limbs** checkboxes.

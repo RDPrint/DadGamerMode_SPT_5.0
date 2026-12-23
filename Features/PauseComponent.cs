@@ -24,6 +24,7 @@ namespace RDPrint.DadGamerMode.Features
         private DateTime _pausedUtc;
         private float _savedTimeScale = 1f;
         private bool _savedPlayerOwnerEnabled = true;
+        private bool _wasFocused = true;
 
         private GUIStyle _bannerBoxStyle;
         private GUIStyle _bannerTitleStyle;
@@ -47,12 +48,14 @@ namespace RDPrint.DadGamerMode.Features
         {
             IsPaused = false;
             FrozenPastTime = TimeSpan.Zero;
-            dadGamerPlugin.PauseEnabled.SettingChanged += OnPauseEnabledChanged;
+            _wasFocused = Application.isFocused;
+            dadGamerPlugin.PauseEnabled.SettingChanged += OnPauseSettingChanged;
+            dadGamerPlugin.AutoPauseOnFocusLoss.SettingChanged += OnPauseSettingChanged;
         }
 
-        private void OnPauseEnabledChanged(object sender, EventArgs e)
+        private void OnPauseSettingChanged(object sender, EventArgs e)
         {
-            if (!dadGamerPlugin.PauseEnabled.Value && IsPaused)
+            if (!dadGamerPlugin.PauseEnabled.Value && !dadGamerPlugin.AutoPauseOnFocusLoss.Value && IsPaused)
             {
                 Unpause();
             }
@@ -60,7 +63,14 @@ namespace RDPrint.DadGamerMode.Features
 
         private void Update()
         {
-            if (!dadGamerPlugin.PauseEnabled.Value)
+            bool focused = Application.isFocused;
+            bool focusLost = _wasFocused && !focused;
+            _wasFocused = focused;
+
+            bool pauseEnabled = dadGamerPlugin.PauseEnabled.Value;
+            bool autoPauseEnabled = dadGamerPlugin.AutoPauseOnFocusLoss.Value;
+
+            if (!pauseEnabled && !autoPauseEnabled)
             {
                 if (IsPaused)
                 {
@@ -74,7 +84,7 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            if (dadGamerPlugin.PauseHotkey.Value.IsDown())
+            if ((pauseEnabled || IsPaused) && dadGamerPlugin.PauseHotkey.Value.IsDown())
             {
                 if (IsPaused)
                 {
@@ -84,6 +94,12 @@ namespace RDPrint.DadGamerMode.Features
                 {
                     Pause();
                 }
+                return;
+            }
+
+            if (autoPauseEnabled && focusLost && !IsPaused)
+            {
+                Pause();
             }
         }
 
@@ -264,7 +280,8 @@ namespace RDPrint.DadGamerMode.Features
 
         private void OnDestroy()
         {
-            dadGamerPlugin.PauseEnabled.SettingChanged -= OnPauseEnabledChanged;
+            dadGamerPlugin.PauseEnabled.SettingChanged -= OnPauseSettingChanged;
+            dadGamerPlugin.AutoPauseOnFocusLoss.SettingChanged -= OnPauseSettingChanged;
 
             if (IsPaused)
             {
