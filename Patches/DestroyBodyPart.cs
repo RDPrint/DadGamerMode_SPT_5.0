@@ -18,12 +18,22 @@ namespace RDPrint.DadGamerMode.Patches
         }
 
         [PatchPrefix]
-        private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart, EDamageType damageType)
+        private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart)
         {
             try
             {
-                if (__instance.Player != null && __instance.Player.IsYourPlayer)
+                if (HealthHelpers.IsLocalPlayer(__instance))
                 {
+                    if (dadGamerPlugin.Godmode.Value)
+                    {
+                        return false;
+                    }
+
+                    if (bodyPart == EBodyPart.Head && dadGamerPlugin.IgnoreHeadShotDamage.Value)
+                    {
+                        return false;
+                    }
+
                     if (dadGamerPlugin.CODModeToggle.Value && !dadGamerPlugin.CODBleedingDamageToggle.Value)
                     {
                         return false;
@@ -37,17 +47,87 @@ namespace RDPrint.DadGamerMode.Patches
                         }
                     }
 
-                    if (dadGamerPlugin.Keep1Health.Value)
+                    if (dadGamerPlugin.Keep1Health.Value && HealthHelpers.IsKeep1HealthProtected(bodyPart))
                     {
-                        if (dadGamerPlugin.Keep1HealthSelection.Value == "Head And Thorax" && (bodyPart == EBodyPart.Head || bodyPart == EBodyPart.Chest))
-                        {
-                            return false;
-                        }
-                        else if (dadGamerPlugin.Keep1HealthSelection.Value == "All")
-                        {
-                            return false;
-                        }
+                        return false;
                     }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
+    internal class TryToKillAfterDestroyPartPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.TryToKillAfterDestroyPart));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart)
+        {
+            try
+            {
+                if (!HealthHelpers.IsLocalPlayer(__instance))
+                {
+                    return true;
+                }
+
+                if (dadGamerPlugin.Godmode.Value)
+                {
+                    return false;
+                }
+
+                if (bodyPart == EBodyPart.Head && dadGamerPlugin.IgnoreHeadShotDamage.Value)
+                {
+                    return false;
+                }
+
+                if (dadGamerPlugin.Keep1Health.Value)
+                {
+                    return false;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
+    internal class KillPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.Kill));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController __instance)
+        {
+            try
+            {
+                if (!HealthHelpers.IsLocalPlayer(__instance))
+                {
+                    return true;
+                }
+
+                if (dadGamerPlugin.Godmode.Value || dadGamerPlugin.Keep1Health.Value)
+                {
+                    return false;
+                }
+
+                if (dadGamerPlugin.CODModeToggle.Value && !dadGamerPlugin.CODBleedingDamageToggle.Value)
+                {
+                    return false;
                 }
             }
             catch (Exception e)

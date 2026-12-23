@@ -139,7 +139,10 @@ namespace RDPrint.DadGamerMode
 
             new NewGamePatch().Enable();
             new RDPrint.DadGamerMode.Patches.ApplyDamage().Enable();
+            new RDPrint.DadGamerMode.Patches.ChangeHealthPatch().Enable();
             new RDPrint.DadGamerMode.Patches.DestroyBodyPartPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.TryToKillAfterDestroyPartPatch().Enable();
+            new RDPrint.DadGamerMode.Patches.KillPatch().Enable();
             new RDPrint.DadGamerMode.Patches.OnWeightUpdatedPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();

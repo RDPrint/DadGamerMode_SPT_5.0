@@ -17,13 +17,17 @@ namespace RDPrint.DadGamerMode.Features
 
         private const float HealInterval = 1f;
 
-        private static Player player;
-        private static ActiveHealthController healthController;
-        private static float timeSinceLastHit;
-        private static float timeSinceLastHeal;
-        private static bool isRegenerating;
-        private static float newHealRate;
-        private static HealthValue currentHealth;
+        private GameWorld _gameWorld;
+        private Player player;
+        private ActiveHealthController healthController;
+        private float timeSinceLastHit;
+        private float timeSinceLastHeal;
+        private bool isRegenerating;
+        private bool _subscribed;
+
+        private Action<Player> _deadOrUnspawnHandler;
+        private Action<DamageInfo, EBodyPart, float> _beingHitHandler;
+        private Action<IHealthEffect> _effectAddedHandler;
 
         private static readonly EBodyPart[] bodyPartsDict =
         {
@@ -49,24 +53,47 @@ namespace RDPrint.DadGamerMode.Features
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
-            healthController = player != null ? player.ActiveHealthController : null;
             isRegenerating = false;
             timeSinceLastHit = 0f;
             timeSinceLastHeal = 0f;
-            newHealRate = 0f;
-            currentHealth = null;
+            TryInitialize();
+        }
 
-            if (player != null)
+        private bool TryInitialize()
+        {
+            if (_subscribed && player != null && healthController != null)
             {
-                player.OnPlayerDeadOrUnspawn += Player_OnPlayerDeadOrUnspawn;
-                player.BeingHitAction += Player_BeingHitAction;
+                return true;
             }
 
-            if (healthController != null)
+            if (_gameWorld == null)
             {
-                healthController.EffectAddedEvent += HealthController_EffectAddedEvent;
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
             }
+
+            if (player == null && _gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
+            if (healthController == null && player != null)
+            {
+                healthController = player.ActiveHealthController;
+            }
+
+            if (!_subscribed && player != null && healthController != null)
+            {
+                _deadOrUnspawnHandler ??= Player_OnPlayerDeadOrUnspawn;
+                _beingHitHandler ??= Player_BeingHitAction;
+                _effectAddedHandler ??= HealthController_EffectAddedEvent;
+
+                player.OnPlayerDeadOrUnspawn += _deadOrUnspawnHandler;
+                player.BeingHitAction += _beingHitHandler;
+                healthController.EffectAddedEvent += _effectAddedHandler;
+                _subscribed = true;
+            }
+
+            return player != null && healthController != null;
         }
 
         private void HealthController_EffectAddedEvent(IHealthEffect effect)
@@ -98,7 +125,7 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            if (player == null || healthController == null)
+            if (!TryInitialize())
             {
                 return;
             }
@@ -128,16 +155,16 @@ namespace RDPrint.DadGamerMode.Features
         {
             if (isRegenerating && dadGamerPlugin.CODModeToggle.Value && healthController != null && healthController.BodyState != null)
             {
-                newHealRate = dadGamerPlugin.CODModeHealRate.Value;
+                float healRate = dadGamerPlugin.CODModeHealRate.Value;
 
                 foreach (var limb in bodyPartsDict)
                 {
                     if (healthController.BodyState.TryGetValue(limb, out var bodyPartState) && bodyPartState != null)
                     {
-                        currentHealth = bodyPartState.Health;
+                        HealthValue currentHealth = bodyPartState.Health;
                         if (currentHealth != null && !currentHealth.AtMaximum && !bodyPartState.IsDestroyed)
                         {
-                            currentHealth.Current = Mathf.Min(currentHealth.Current + newHealRate, currentHealth.Maximum);
+                            currentHealth.Current = Mathf.Min(currentHealth.Current + healRate, currentHealth.Maximum);
                         }
                     }
                 }
@@ -146,16 +173,30 @@ namespace RDPrint.DadGamerMode.Features
 
         private void Disable()
         {
-            if (player != null)
+            if (_subscribed)
             {
-                player.OnPlayerDeadOrUnspawn -= Player_OnPlayerDeadOrUnspawn;
-                player.BeingHitAction -= Player_BeingHitAction;
+                if (player != null)
+                {
+                    if (_deadOrUnspawnHandler != null)
+                    {
+                        player.OnPlayerDeadOrUnspawn -= _deadOrUnspawnHandler;
+                    }
+                    if (_beingHitHandler != null)
+                    {
+                        player.BeingHitAction -= _beingHitHandler;
+                    }
+                }
+
+                if (healthController != null && _effectAddedHandler != null)
+                {
+                    healthController.EffectAddedEvent -= _effectAddedHandler;
+                }
+
+                _subscribed = false;
             }
 
-            if (healthController != null)
-            {
-                healthController.EffectAddedEvent -= HealthController_EffectAddedEvent;
-            }
+            player = null;
+            healthController = null;
         }
 
         private void OnDestroy()

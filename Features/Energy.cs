@@ -14,15 +14,47 @@ namespace RDPrint.DadGamerMode.Features
         {
         }
 
+        private GameWorld _gameWorld;
         private Player player;
+        private ActiveHealthController _subscribedController;
+        private Action<float, IHealthEffect> _energyChangedHandler;
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
+            TrySubscribe();
+        }
+
+        private void Update()
+        {
+            if (_subscribedController == null)
+            {
+                TrySubscribe();
+            }
+        }
+
+        private void TrySubscribe()
+        {
+            if (_subscribedController != null)
+            {
+                return;
+            }
+
+            if (_gameWorld == null)
+            {
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
+            }
+
+            if (player == null && _gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
             if (player != null && player.ActiveHealthController != null)
             {
-                player.ActiveHealthController.EnergyChangedEvent += ActiveHealthController_EnergyChangedEvent;
+                _subscribedController = player.ActiveHealthController;
+                _energyChangedHandler ??= ActiveHealthController_EnergyChangedEvent;
+                _subscribedController.EnergyChangedEvent += _energyChangedHandler;
             }
         }
 
@@ -36,10 +68,13 @@ namespace RDPrint.DadGamerMode.Features
 
         private void OnDestroy()
         {
-            if (player != null && player.ActiveHealthController != null)
+            if (_subscribedController != null && _energyChangedHandler != null)
             {
-                player.ActiveHealthController.EnergyChangedEvent -= ActiveHealthController_EnergyChangedEvent;
+                _subscribedController.EnergyChangedEvent -= _energyChangedHandler;
             }
+
+            _subscribedController = null;
+            player = null;
         }
 
         public static void Enable(GameWorld gameWorld)

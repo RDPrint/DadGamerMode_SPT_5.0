@@ -13,12 +13,33 @@ namespace RDPrint.DadGamerMode.Features
         {
         }
 
+        private GameWorld _gameWorld;
         private Player player;
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
         {
-            player = Singleton<GameWorld>.Instance.MainPlayer;
+            ResolvePlayer();
+        }
+
+        private bool ResolvePlayer()
+        {
+            if (player != null)
+            {
+                return true;
+            }
+
+            if (_gameWorld == null)
+            {
+                _gameWorld = GetComponent<GameWorld>() ?? Singleton<GameWorld>.Instance;
+            }
+
+            if (_gameWorld != null)
+            {
+                player = _gameWorld.MainPlayer;
+            }
+
+            return player != null;
         }
 
         private void Update()
@@ -28,7 +49,7 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            if (player == null || player.Physical == null)
+            if (!ResolvePlayer() || player.Physical == null)
             {
                 return;
             }
