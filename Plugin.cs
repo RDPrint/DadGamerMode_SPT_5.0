@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.5")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.6")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -49,6 +49,9 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> NoWeaponJams { get; set; }
         public static ConfigEntry<int> WeaponRecoilReduction { get; set; }
         public static ConfigEntry<bool> NoWeaponDurabilityLoss { get; set; }
+        public static ConfigEntry<bool> InfiniteAmmo { get; set; }
+        public static ConfigEntry<bool> AutoReloadMagazines { get; set; }
+        public static ConfigEntry<bool> UnlimitedGrenades { get; set; }
         public static ConfigEntry<bool> InstantProductionEnabled { get; set; }
         public static ConfigEntry<bool> InstantConstructionEnabled { get; set; }
         public static ConfigEntry<bool> ToggleReloadUnloadSpeed { get; set; }
@@ -154,6 +157,15 @@ namespace RDPrint.DadGamerMode
 
             StaminaRegenRate = Config.Bind(codCat, "Stamina regen rate", "1x (Normal)", new ConfigDescription("Multiplies stamina, hands stamina, and oxygen regeneration rate (1x = normal, x2 / x5 / x10 = faster regen)",
                 new AcceptableValueList<string>(StaminaRegenRateList), new ConfigurationManagerAttributes { Category = codCat, DispName = "Stamina regen rate", IsAdvanced = false, Order = 1 }));
+
+            InfiniteAmmo = Config.Bind(gunplayCat, "Infinite Ammo", false, new ConfigDescription("Currently loaded ammo does not diminish when firing (supports magazines, chambers, revolvers, break-actions, and underbarrel launchers)",
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Infinite Ammo", IsAdvanced = false, Order = 9 }));
+
+            AutoReloadMagazines = Config.Bind(gunplayCat, "Auto Reload Magazines", false, new ConfigDescription("Automatically refills magazines returned to your rig, pockets, or bag during a reload even with no loose ammo (skips quick-reload drops)",
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Auto Reload Magazines", IsAdvanced = false, Order = 8 }));
+
+            UnlimitedGrenades = Config.Bind(gunplayCat, "Unlimited Grenades", false, new ConfigDescription("Replenishes thrown frag, flashbang, smoke, and impact grenades back to your rig/pockets and keeps hotbar binds (excludes tripwires)",
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Unlimited Grenades", IsAdvanced = false, Order = 7 }));
 
             NoWeaponJams = Config.Bind(gunplayCat, "No Weapon Jams / Malfunctions", false, new ConfigDescription("Prevents weapon jams, misfires, failures to feed/eject, and overheat malfunctions",
                 null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "No Weapon Jams / Malfunctions", IsAdvanced = false, Order = 6 }));
@@ -277,6 +289,14 @@ namespace RDPrint.DadGamerMode
             new WeaponRecoilPatch().Enable();
             new WeaponDurabilityLossPatch().Enable();
             new WeaponOnShotDurabilityPatch().Enable();
+            new FireOperationProcessSingleShotPatch().Enable();
+            new FireCylinderMagPrepareShotPatch().Enable();
+            new FireOnlyBarrelPrepareShotPatch().Enable();
+            new LauncherFireOnFireEventPatch().Enable();
+            new ReloadExternalMagResultRunPatch().Enable();
+            new ReloadExternalMagOnPuttedToRigPatch().Enable();
+            new ReloadExternalMagSwitchToIdlingPatch().Enable();
+            new PlayerThrowGrenadePatch().Enable();
             new DoContusionPatch().Enable();
             new DoStunPatch().Enable();
             new EffectsUpdateRadialBlurPatch().Enable();
@@ -319,6 +339,7 @@ namespace RDPrint.DadGamerMode
             [PatchPostfix]
             private static void PatchPostfix(GameWorld __instance)
             {
+                AmmoAndGrenadeHelpers.ResetRaidState();
                 CODModeComponent.Enable(__instance);
                 MaxStaminaComponent.Enable(__instance);
                 HydrationComponent.Enable(__instance);

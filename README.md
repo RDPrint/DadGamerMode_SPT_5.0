@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.5** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.6** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -27,6 +27,9 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Auto-Heal Broken Limbs**: Automatically cures fractures and restores blacked limbs when COD Mode heals.
   - **Stamina regen rate** (`1x (Normal)`, `x2`, `x5`, `x10`): Multiplies stamina, hands stamina, and oxygen regeneration rate.
 - **3. Gunplay**
+  - **Infinite Ammo**: Currently loaded ammo does not diminish when firing (supports magazines, chambers, revolvers, break-actions, and underbarrel launchers).
+  - **Auto Reload Magazines**: Automatically refills magazines returned to your rig, pockets, or bag during a reload even with no loose ammo (skips quick-reload drops).
+  - **Unlimited Grenades**: Replenishes thrown frag, flashbang, smoke, and impact grenades back to your rig/pockets and keeps hotbar binds (excludes tripwires).
   - **No Weapon Jams / Malfunctions**: Disables weapon misfires, failures to feed/eject, and overheat malfunctions.
   - **Weapon Recoil Reduction %** (`0%–100%`): Reduces weapon recoil kick (`0%` = normal, `100%` = zero recoil).
   - **No Weapon Durability Loss**: Keeps weapons at full durability and prevents overheat wear.
@@ -62,14 +65,20 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.5.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.6.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.5**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.6**.
 
 ---
 
 ## Changelog
+
+### v5.0.6 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Gunplay (`3. Gunplay`)**: Added three new options:
+  - **Infinite Ammo**: Currently loaded ammo never diminishes when firing across box magazines, internal magazines, bolt-actions/chambers, revolvers, break-action shotguns, and underbarrel grenade launchers.
+  - **Auto Reload Magazines**: Automatically tops up empty and partial magazines returned to your rig, pockets, or backpack during a reload—even without loose ammo—while preserving last-used ammo types and skipping quick-reload ground drops.
+  - **Unlimited Grenades**: Automatically replenishes thrown frag, flashbang, smoke, and impact grenades back into your rig/pockets and restores their `4–9` hotbar keybinds (excludes tripwires).
 
 ### v5.0.5 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Raid Timer Smoothness Fix (`8. Raid Timer`)**: Cached only the main raid timer HUD panel instead of re-scanning all `TimerPanel` objects every second (leaving extract timers unaffected), and switched raid timer slowdown tracking to EFT's internal `Stopwatch` clock with exact sub-tick accumulation to stop hitching.
