@@ -10,31 +10,45 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.2** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.3** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
   - **Keep 1 Health** (`Protected Body Parts`: `All` / `Head And Thorax`): Prevents selected body parts from dropping below 1 HP.
   - **Ignore Headshot Damage**: Negates incoming headshot damage.
   - **Custom Headshot Damage** / **Headshot Damage Taken %** / **All-Body Damage Taken %**: Scale incoming damage percentages independently.
+  - **No Equipment Durability Loss**: Prevents equipped armor, ballistic plates, helmets, and visors from taking durability damage when hit.
+  - **Faster Med & Surgery** (`Med & Surgery Speed`: `2x Faster`, `5x Faster`, `10x Faster`, `Instant`): Speeds up medkits, bandages, splints, stims, and CMS/Surv12 surgery kits.
+  - **Faster Eating & Drinking**: Speeds up food and drink animations and consumption (5x faster).
 - **2. COD Regen**
   - **Enable COD Mode**: Automatically regenerates body part HP over time after avoiding damage for **Heal Delay (Seconds)**.
   - **Keep Bleeds & Fractures**: Toggle whether bleeding and fractures still apply while COD Mode is active.
   - **Auto-Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
   - **Auto-Heal Broken Limbs**: Automatically cures fractures and restores blacked limbs when COD Mode heals.
-- **3. Combat & AI**
+- **3. Gunplay**
+  - **No Weapon Jams / Malfunctions**: Disables weapon misfires, failures to feed/eject, and overheat malfunctions.
+  - **Weapon Recoil Reduction %** (`0%–100%`): Reduces weapon recoil kick (`0%` = normal, `100%` = zero recoil).
+  - **No Weapon Durability Loss**: Keeps weapons at full durability and prevents overheat wear.
+  - **Custom Mag Load/Unload Speed** (`Reload Time Multiplier`, `Unload Time Multiplier`): Adjust magazine load/unload time multipliers.
+- **4. Combat & AI**
   - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
   - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
-- **4. Movement & Survival**
+- **5. Movement & Survival**
   - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
   - **Infinite Stamina / Energy / Hydration**: Prevents stamina, oxygen, energy, and hydration drain.
   - **Item Weight %**: Scale total carried equipment weight (set before entering raid).
-- **5. Looting & Magazines**
+  - **No Concussion / Blur / Tunnel Vision**: Disables grenade concussion, ear-ringing, flashbang stun, screen blur, and tunnel vision effects.
+  - **No Armor / Rig Speed & Turn Penalties**: Removes movement speed and mouse sensitivity penalties from armor, rigs, and backpacks.
+- **6. Looting Tweaks**
   - **Faster Loot Search** & **Loot Search Speed** (`Instant`, `2x Faster`, `5x Faster`, `10x Faster`): Speeds up or makes instant searching containers, rigs, pockets, and backpacks, changeable live mid-raid.
-  - **Custom Mag Load/Unload Speed** (`Reload Time Multiplier`, `Unload Time Multiplier`): Adjust magazine load/unload time multipliers.
-- **6. Hideout**
+  - **Faster Container / Key Speed** & **Container / Key Speed** (`2x Faster`, `5x Faster`, `Instant`): Speeds up opening containers and unlocking/opening doors.
+  - **Unlimited Key & Keycard Uses**: Prevents keys and door keycards from losing uses or being discarded when unlocking.
+- **7. Hideout**
   - **Instant Production / Instant Construction**: Instantly completes hideout item crafting (excluding Bitcoin farm/fuel) and hideout area construction/upgrades.
-- **7. Pause**
+- **8. Raid Timer**
+  - **Freeze Raid Timer**: Completely stops the raid countdown timer (takes precedence over Slow Raid Timer).
+  - **Slow Raid Timer** & **Raid Timer Speed** (`2x Slower`, `3x Slower`, `4x Slower`, `5x Slower`): Slows down the raid countdown timer cleanly on the fly.
+- **9. Pause**
   - **Enable Pause**: Enables full in-raid pausing.
   - **Auto-Pause on Alt-Tab**: Automatically pauses the raid when the game loses window focus (e.g., Alt-Tab).
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
@@ -45,14 +59,21 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.2.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.3.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.2**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.3**.
 
 ---
 
 ## Changelog
+
+### v5.0.3 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Health & Damage**: Added **No Equipment Durability Loss** (prevents equipped armor, plates, helmets, and visors from taking durability damage), **Faster Med & Surgery** (`2x Faster`, `5x Faster`, `10x Faster`, `Instant`), and a separate **Faster Eating & Drinking** toggle.
+- **Gunplay (`3. Gunplay`)**: Added **No Weapon Jams / Malfunctions**, **Weapon Recoil Reduction %** (`0%–100%`), and **No Weapon Durability Loss**, and moved magazine reload/unload options into this section.
+- **Movement & Survival (`5. Movement & Survival`)**: Added **No Concussion / Blur / Tunnel Vision** and **No Armor / Rig Speed & Turn Penalties**.
+- **Looting Tweaks (`6. Looting Tweaks`)**: Renamed from `Looting & Magazines`, added **Faster Container / Key Speed** (`2x Faster`, `5x Faster`, `Instant`) and **Unlimited Key & Keycard Uses**.
+- **Raid Timer (`8. Raid Timer`)**: Added **Freeze Raid Timer** (takes precedence) and **Slow Raid Timer** (`2x Slower`, `3x Slower`, `4x Slower`, `5x Slower`).
 
 ### v5.0.2 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Menu Readability Overhaul**: Split the crowded `3. QOL` category into clean, focused sections (**3. Combat & AI**, **4. Movement & Survival**, **5. Looting & Magazines**, **6. Hideout**), renamed and indented dependent sub-options (`  • ...`), and clarified labels (`Keep Bleeds & Fractures`, `Reload/Unload Time Multiplier`) while preserving existing `.cfg` keys so user settings carry over automatically.
