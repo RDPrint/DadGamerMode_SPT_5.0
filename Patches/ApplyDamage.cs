@@ -29,7 +29,7 @@ namespace RDPrint.DadGamerMode.Patches
             if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance != null)
             {
                 Player mainPlayer = Singleton<GameWorld>.Instance.MainPlayer;
-                if (mainPlayer != null && mainPlayer.ActiveHealthController == controller)
+                if (mainPlayer != null && mainPlayer.ActiveHealthController != null && mainPlayer.ActiveHealthController.Pointer == controller.Pointer)
                 {
                     return true;
                 }

@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.6")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.7")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -81,6 +81,10 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> PauseAudio { get; set; }
         public static ConfigEntry<bool> ShowPauseOverlay { get; set; }
         public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
+        public static ConfigEntry<bool> UnlockAnyDoor { get; set; }
+        public static ConfigEntry<bool> PredatorModeEnabled { get; set; }
+        public static ConfigEntry<KeyboardShortcut> PredatorModeHotkey { get; set; }
+        public static ConfigEntry<bool> PredatorModeBanner { get; set; }
 
         internal static ManualLogSource Logger { get; set; }
 
@@ -103,6 +107,7 @@ namespace RDPrint.DadGamerMode
             const string timerCat = "8. Raid Timer";
             const string pauseCat = "9. Pause";
             const string extractCat = "10. Extract";
+            const string miscCat = "11. Misc";
 
             Godmode = Config.Bind("1. Health", "Godmode", false, new ConfigDescription("Makes you invincible to all damage except fall damage",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 11 }));
@@ -263,6 +268,18 @@ namespace RDPrint.DadGamerMode
             UseAnyExtractionPoint = Config.Bind(extractCat, "Use any extraction point", false, new ConfigDescription("Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction",
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
+            UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 4 }));
+
+            PredatorModeEnabled = Config.Bind(miscCat, "Predator Mode", false, new ConfigDescription("Enable full-screen thermal and night vision cycling during raids without equipping goggles (resets to Normal on raid exit)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 3 }));
+
+            PredatorModeHotkey = Config.Bind(miscCat, "Predator Mode Hotkey", new KeyboardShortcut(KeyCode.H), new ConfigDescription("Hotkey to cycle Normal -> White Hot -> Black Hot -> Fusion -> Rainbow -> Green NVG -> White-Phosphor NVG",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Vision Cycle Hotkey", IsAdvanced = false, Order = 2 }));
+
+            PredatorModeBanner = Config.Bind(miscCat, "Show Vision Mode Banner", true, new ConfigDescription("Show a brief on-screen vision mode name popup when cycling Predator Mode presets",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Show Vision Mode Name Popup", IsAdvanced = false, Order = 1 }));
+
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
@@ -301,6 +318,8 @@ namespace RDPrint.DadGamerMode
             new DoStunPatch().Enable();
             new EffectsUpdateRadialBlurPatch().Enable();
             new EffectsControllerUpdatePatch().Enable();
+            new EmptyEffectUpdateRadialBlurPatch().Enable();
+            new EmptyEffectControllerUpdatePatch().Enable();
             new RecalculateEquipmentParamsPatch().Enable();
             new SearchInstantPatch().Enable();
             new SearchAttentionSpeedPatch().Enable();
@@ -317,6 +336,11 @@ namespace RDPrint.DadGamerMode
             new SharedExfilInfiltrationMatchPatch().Enable();
             new ScavCooperationUpdateStatusPatch().Enable();
             new ScavCooperationMetPatch().Enable();
+            new UnlockAnyDoorPatch().Enable();
+            new UnlockAnyKeycardDoorPatch().Enable();
+            new UnlockAnyCardReaderPatch().Enable();
+            new PredatorCameraNightVisionPatch().Enable();
+            new PredatorCameraThermalVisionPatch().Enable();
             new InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
@@ -327,6 +351,8 @@ namespace RDPrint.DadGamerMode
             new RDPrint.DadGamerMode.Patches.PauseEndByTimerPatch().Enable();
             new RDPrint.DadGamerMode.Patches.PauseGameTimerPastTimePatch().Enable();
             new RDPrint.DadGamerMode.Patches.PauseTimerPanelPatch().Enable();
+
+            ConfigMenuStyleHelpers.TryEnable();
         }
 
         internal class NewGamePatch : ModulePatch
@@ -347,6 +373,7 @@ namespace RDPrint.DadGamerMode
                 NoFallingDamageComponent.Enable(__instance);
                 MagReloadSpeed.Enable(__instance);
                 PauseComponent.Enable(__instance);
+                PredatorVisionComponent.Enable(__instance);
                 LootingTweaksHelpers.ApplyContainerOpenDelay();
                 RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             }

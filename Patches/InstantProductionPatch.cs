@@ -19,7 +19,12 @@ namespace RDPrint.DadGamerMode.Patches
         [PatchPrefix]
         private static bool Prefix(ItemsProducerBase __instance, float deltaTime)
         {
-            if (dadGamerPlugin.InstantProductionEnabled.Value)
+            if (!dadGamerPlugin.InstantProductionEnabled.Value)
+            {
+                return true;
+            }
+
+            try
             {
                 if (__instance == null || __instance.ProducingItems == null)
                 {
@@ -42,8 +47,10 @@ namespace RDPrint.DadGamerMode.Patches
                         __instance.CompleteProduction(kvp.Value, scheme);
                     }
                 }
-
-                return true;
+            }
+            catch (Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError($"Unexpected error during InstantProduction: {ex.Message}");
             }
 
             return true;

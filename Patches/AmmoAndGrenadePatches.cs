@@ -993,7 +993,6 @@ namespace RDPrint.DadGamerMode.Patches
                         OperationResult<BindResult> bindResult = BindResult.Run(__state.InvController, replacement, __state.BoundKey, false);
                         if (bindResult != null && bindResult.Succeeded && bindResult.Value != null)
                         {
-                            bindResult.Value.RaiseEvents(__state.InvController, CommandStatus.Begin);
                             bindResult.Value.RaiseEvents(__state.InvController, CommandStatus.Succeed);
                         }
                     }

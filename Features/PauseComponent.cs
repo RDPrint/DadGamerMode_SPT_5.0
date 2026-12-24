@@ -230,7 +230,7 @@ namespace RDPrint.DadGamerMode.Features
                 }
             }
 
-            if (_gamePlayerOwner is HideoutPlayerOwner)
+            if (_gamePlayerOwner.TryCast<HideoutPlayerOwner>() != null)
             {
                 return false;
             }

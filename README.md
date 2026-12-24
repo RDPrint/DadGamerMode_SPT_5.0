@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.6** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.7** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -60,19 +60,30 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey.
 - **10. Extract**
   - **Use any extraction point**: Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction.
+- **11. Misc**
+  - **Unlock any door**: Unlock any key-locked or keycard door, card reader, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors).
+  - **Predator Mode** (`Vision Cycle Hotkey`, default **`H`**, plus `Show Vision Mode Name Popup`): Cycles full-screen thermal and night vision views (`Normal → White Hot → Black Hot → Fusion → Rainbow → Green NVG → White-Phosphor NVG`) without needing goggles, and resets to Normal on raid exit.
 
 ---
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.6.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.7.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.6**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.7**.
 
 ---
 
 ## Changelog
+
+### v5.0.7 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Misc (`11. Misc`)**:
+  - **Unlock any door**: Unlock key doors, keycard doors/readers, car trunks, and locked containers without needing the key in your inventory (excludes non-key power and map-edge doors).
+  - **Predator Mode** (default hotkey **`H`**, optional **Show Vision Mode Name Popup**): Cycle through full-screen thermal (`White Hot`, `Black Hot`, `Fusion`, `Rainbow`) and night vision (`Green`, `White Phosphor`) modes without equipping goggles.
+- **Menu & Bug Fixes**:
+  - Bold section headers and added spacing between sections in the **F12** settings menu for easier reading.
+  - Improved screen blur removal for **No Concussion / Blur / Tunnel Vision**, prevented the Predator Mode hotkey from triggering while typing in menus, and tidied up several stability checks across consecutive raids and the Hideout.
 
 ### v5.0.6 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Gunplay (`3. Gunplay`)**: Added three new options:

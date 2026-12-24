@@ -3,6 +3,7 @@ using System.Reflection;
 using Comfort.Common;
 using RDPrint.DadGamerMode;
 using EFT;
+using EFT.CameraControl;
 using EFT.HealthSystem;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -111,6 +112,69 @@ namespace RDPrint.DadGamerMode.Patches
                 {
                     __instance._blur._value = 0f;
                     __instance._blur._power = 0f;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+        }
+    }
+
+    internal class EmptyEffectUpdateRadialBlurPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(EmptyEffectController), nameof(EmptyEffectController.UpdateRadialBlur));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix()
+        {
+            return !dadGamerPlugin.NoConcussionBlurTunnelVision.Value;
+        }
+    }
+
+    internal class EmptyEffectControllerUpdatePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(EmptyEffectController), nameof(EmptyEffectController.Update));
+        }
+
+        [PatchPostfix]
+        private static void Postfix(EmptyEffectController __instance)
+        {
+            try
+            {
+                if (__instance == null || !dadGamerPlugin.NoConcussionBlurTunnelVision.Value)
+                {
+                    return;
+                }
+
+                if (__instance._radialBlur != null)
+                {
+                    __instance._radialBlur.Amount = 0f;
+                    __instance._radialBlur.IsEnabled = false;
+                }
+
+                if (__instance._vignette != null)
+                {
+                    __instance._vignette.Darkness = 0f;
+                    __instance._vignette.IsEnabled = false;
+                }
+
+                if (__instance._doubleVision != null)
+                {
+                    __instance._doubleVision.Amount = 0f;
+                    __instance._doubleVision.IsEnabled = false;
+                }
+
+                if (__instance._fastBlur != null)
+                {
+                    __instance._fastBlur._value = 0f;
+                    __instance._fastBlur._power = 0f;
+                    __instance._fastBlur.IsEnabled = false;
                 }
             }
             catch (Exception e)
