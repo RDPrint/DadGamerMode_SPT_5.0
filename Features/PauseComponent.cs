@@ -20,11 +20,11 @@ namespace RDPrint.DadGamerMode.Features
         private GamePlayerOwner _gamePlayerOwner;
         private AbstractGame _abstractGame;
         private GameTimer _gameTimer;
+        private MainTimerPanel _mainTimerPanel;
 
         private DateTime _pausedUtc;
         private DateTime _lastTimerTickUtc;
-        private float _nextPanelRefreshTime;
-        private TimerPanel[] _cachedPanels;
+        private double _pendingShiftTicks;
         private float _savedTimeScale = 1f;
         private bool _savedPlayerOwnerEnabled = true;
         private bool _wasFocused = true;
@@ -52,7 +52,8 @@ namespace RDPrint.DadGamerMode.Features
             IsPaused = false;
             FrozenPastTime = TimeSpan.Zero;
             _wasFocused = Application.isFocused;
-            _lastTimerTickUtc = DateTime.UtcNow;
+            _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
+            _pendingShiftTicks = 0.0;
             dadGamerPlugin.PauseEnabled.SettingChanged += OnPauseSettingChanged;
             dadGamerPlugin.AutoPauseOnFocusLoss.SettingChanged += OnPauseSettingChanged;
         }
@@ -80,7 +81,8 @@ namespace RDPrint.DadGamerMode.Features
             }
             else
             {
-                _lastTimerTickUtc = DateTime.UtcNow;
+                _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
+                _pendingShiftTicks = 0.0;
             }
 
             if (!pauseEnabled && !autoPauseEnabled)
@@ -118,11 +120,12 @@ namespace RDPrint.DadGamerMode.Features
 
         private void UpdateRaidTimerSpeed()
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = DateTimeExtensions.UtcNow.ToManaged();
             double dt = (now - _lastTimerTickUtc).TotalSeconds;
+            long deltaTicks = now.Ticks - _lastTimerTickUtc.Ticks;
             _lastTimerTickUtc = now;
 
-            if (dt <= 0.0 || dt > 1.0)
+            if (deltaTicks <= 0 || dt > 1.0)
             {
                 return;
             }
@@ -144,6 +147,16 @@ namespace RDPrint.DadGamerMode.Features
 
             if (holdFraction <= 0.0)
             {
+                _pendingShiftTicks = 0.0;
+                return;
+            }
+
+            double exactTicks = _pendingShiftTicks + (deltaTicks * holdFraction);
+            long shiftTicks = (long)exactTicks;
+            _pendingShiftTicks = exactTicks - shiftTicks;
+
+            if (shiftTicks <= 0)
+            {
                 return;
             }
 
@@ -157,7 +170,12 @@ namespace RDPrint.DadGamerMode.Features
                 _gameTimer = _abstractGame.GameTimer;
             }
 
-            ShiftRaidTimersOnly(TimeSpan.FromSeconds(dt * holdFraction));
+            if (_mainTimerPanel == null)
+            {
+                _mainTimerPanel = UnityEngine.Object.FindFirstObjectByType<MainTimerPanel>();
+            }
+
+            ShiftMainRaidTimerOnly(TimeSpan.FromTicks(shiftTicks));
         }
 
         private static double GetRaidTimerSlowdownFactor()
@@ -268,7 +286,8 @@ namespace RDPrint.DadGamerMode.Features
 
             AudioListener.pause = false;
             Time.timeScale = _savedTimeScale > 0f ? _savedTimeScale : 1f;
-            _lastTimerTickUtc = DateTime.UtcNow;
+            _lastTimerTickUtc = DateTimeExtensions.UtcNow.ToManaged();
+            _pendingShiftTicks = 0.0;
             IsPaused = false;
 
             Logger?.LogInfo($"DadGamerMode: Raid unpaused (paused for {elapsedPaused:mm\\:ss})");
@@ -281,7 +300,16 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            ShiftRaidTimersOnly(elapsedPaused);
+            ShiftGameTimer(elapsedPaused);
+
+            var panels = UnityEngine.Object.FindObjectsByType<TimerPanel>(FindObjectsSortMode.None);
+            if (panels != null)
+            {
+                foreach (TimerPanel panel in panels)
+                {
+                    ShiftPanelDateTime(panel, elapsedPaused);
+                }
+            }
 
             if (_gameWorld != null && _gameWorld.GameDateTime != null)
             {
@@ -289,49 +317,48 @@ namespace RDPrint.DadGamerMode.Features
             }
         }
 
-        private void ShiftRaidTimersOnly(TimeSpan shiftAmount)
+        private void ShiftMainRaidTimerOnly(TimeSpan shiftAmount)
         {
             if (shiftAmount <= TimeSpan.Zero)
             {
                 return;
             }
 
-            if (_gameTimer != null)
-            {
-                if (_gameTimer._start != null && _gameTimer._start.HasValue)
-                {
-                    DateTime shiftedStart = _gameTimer._start.Value.ToManaged().Add(shiftAmount);
-                    _gameTimer._start = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedStart.ToIl2Cpp());
-                }
+            ShiftGameTimer(shiftAmount);
+            ShiftPanelDateTime(_mainTimerPanel, shiftAmount);
+        }
 
-                if (_gameTimer._escape != null && _gameTimer._escape.HasValue)
-                {
-                    DateTime shiftedEscape = _gameTimer._escape.Value.ToManaged().Add(shiftAmount);
-                    _gameTimer._escape = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedEscape.ToIl2Cpp());
-                }
+        private void ShiftGameTimer(TimeSpan shiftAmount)
+        {
+            if (_gameTimer == null)
+            {
+                return;
             }
 
-            if (_cachedPanels == null || Time.unscaledTime >= _nextPanelRefreshTime)
+            if (_gameTimer._start != null && _gameTimer._start.HasValue)
             {
-                _cachedPanels = UnityEngine.Object.FindObjectsByType<TimerPanel>(FindObjectsSortMode.None);
-                _nextPanelRefreshTime = Time.unscaledTime + 1f;
+                DateTime shiftedStart = _gameTimer._start.Value.ToManaged().Add(shiftAmount);
+                _gameTimer._start = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedStart.ToIl2Cpp());
             }
 
-            if (_cachedPanels != null)
+            if (_gameTimer._escape != null && _gameTimer._escape.HasValue)
             {
-                foreach (TimerPanel panel in _cachedPanels)
-                {
-                    if (panel == null)
-                    {
-                        continue;
-                    }
+                DateTime shiftedEscape = _gameTimer._escape.Value.ToManaged().Add(shiftAmount);
+                _gameTimer._escape = new Il2CppSystem.Nullable<Il2CppSystem.DateTime>(shiftedEscape.ToIl2Cpp());
+            }
+        }
 
-                    DateTime dt = panel._dateTime.ToManaged();
-                    if (dt != DateTime.MinValue)
-                    {
-                        panel._dateTime = dt.Add(shiftAmount).ToIl2Cpp();
-                    }
-                }
+        private static void ShiftPanelDateTime(TimerPanel panel, TimeSpan shiftAmount)
+        {
+            if (panel == null)
+            {
+                return;
+            }
+
+            DateTime dt = panel._dateTime.ToManaged();
+            if (dt != DateTime.MinValue)
+            {
+                panel._dateTime = dt.Add(shiftAmount).ToIl2Cpp();
             }
         }
 

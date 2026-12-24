@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.4** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.5** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -62,14 +62,17 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.4.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.5.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.4**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.5**.
 
 ---
 
 ## Changelog
+
+### v5.0.5 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Raid Timer Smoothness Fix (`8. Raid Timer`)**: Cached only the main raid timer HUD panel instead of re-scanning all `TimerPanel` objects every second (leaving extract timers unaffected), and switched raid timer slowdown tracking to EFT's internal `Stopwatch` clock with exact sub-tick accumulation to stop hitching.
 
 ### v5.0.4 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Extract (`10. Extract`)**: Added **Use any extraction point** so solo players can extract from any active PMC, Scav, or Co-op extraction point without needing a Scav partner or matching spawn side.
