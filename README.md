@@ -10,28 +10,31 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.1** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.2** to configure:
 
-- **1. Health**
+- **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
-  - **Keep 1 Health** (`All` / `Head And Thorax`): Prevents selected body parts from dropping to zero or being destroyed.
+  - **Keep 1 Health** (`Protected Body Parts`: `All` / `Head And Thorax`): Prevents selected body parts from dropping below 1 HP.
   - **Ignore Headshot Damage**: Negates incoming headshot damage.
-  - **Percentage Headshot Damage** / **% Damage Received Value (Only Head)** / **% Damage Received Value (All Body)**: Scale incoming damage percentages independently.
-- **2. COD**
-  - **CODMode**: Automatically regenerates body part HP over time after avoiding damage for **CODMode Heal Wait** seconds.
-  - **CODMode Bleeding Damage**: Toggle whether bleeding and fractures still apply while COD Mode is active.
-  - **CODMode Auto Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
-  - **CODMode Auto Heal Broken Limbs**: Automatically cures fractures and restores broken/blacked limbs when COD Mode heals.
-- **3. QOL**
-  - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
-  - **Infinite Stamina / Energy / Hydration**: Prevents stamina, hands stamina, oxygen, energy, and hydration drain.
-  - **Instant Production / Instant Construction**: Instantly completes hideout item crafting (excluding Bitcoin farm/fuel) and hideout area construction/upgrades.
-  - **Enable Reload/Unload Mag Speed**: Adjust magazine load/unload time multipliers.
+  - **Custom Headshot Damage** / **Headshot Damage Taken %** / **All-Body Damage Taken %**: Scale incoming damage percentages independently.
+- **2. COD Regen**
+  - **Enable COD Mode**: Automatically regenerates body part HP over time after avoiding damage for **Heal Delay (Seconds)**.
+  - **Keep Bleeds & Fractures**: Toggle whether bleeding and fractures still apply while COD Mode is active.
+  - **Auto-Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
+  - **Auto-Heal Broken Limbs**: Automatically cures fractures and restores blacked limbs when COD Mode heals.
+- **3. Combat & AI**
   - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
-  - **Item Total Weight %**: Scale total carried equipment weight.
   - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
+- **4. Movement & Survival**
+  - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
+  - **Infinite Stamina / Energy / Hydration**: Prevents stamina, oxygen, energy, and hydration drain.
+  - **Item Weight %**: Scale total carried equipment weight (set before entering raid).
+- **5. Looting & Magazines**
   - **Faster Loot Search** & **Loot Search Speed** (`Instant`, `2x Faster`, `5x Faster`, `10x Faster`): Speeds up or makes instant searching containers, rigs, pockets, and backpacks, changeable live mid-raid.
-- **4. Pause**
+  - **Custom Mag Load/Unload Speed** (`Reload Time Multiplier`, `Unload Time Multiplier`): Adjust magazine load/unload time multipliers.
+- **6. Hideout**
+  - **Instant Production / Instant Construction**: Instantly completes hideout item crafting (excluding Bitcoin farm/fuel) and hideout area construction/upgrades.
+- **7. Pause**
   - **Enable Pause**: Enables full in-raid pausing.
   - **Auto-Pause on Alt-Tab**: Automatically pauses the raid when the game loses window focus (e.g., Alt-Tab).
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
@@ -42,14 +45,17 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.1.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.2.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.1**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.2**.
 
 ---
 
 ## Changelog
+
+### v5.0.2 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Menu Readability Overhaul**: Split the crowded `3. QOL` category into clean, focused sections (**3. Combat & AI**, **4. Movement & Survival**, **5. Looting & Magazines**, **6. Hideout**), renamed and indented dependent sub-options (`  • ...`), and clarified labels (`Keep Bleeds & Fractures`, `Reload/Unload Time Multiplier`) while preserving existing `.cfg` keys so user settings carry over automatically.
 
 ### v5.0.1 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **New Feature — Faster Loot Search (`3. QOL`)**: Added a **Faster Loot Search** toggle and **Loot Search Speed** dropdown (`Instant`, `2x Faster`, `5x Faster`, `10x Faster`) to speed up searching containers, rigs, pockets, and backpacks (changeable live mid-raid).
