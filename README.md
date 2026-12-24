@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.3** to configure:
+Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) and look for **RDPrint-DadGamerMode 5.0.4** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -25,6 +25,7 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Keep Bleeds & Fractures**: Toggle whether bleeding and fractures still apply while COD Mode is active.
   - **Auto-Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
   - **Auto-Heal Broken Limbs**: Automatically cures fractures and restores blacked limbs when COD Mode heals.
+  - **Stamina regen rate** (`1x (Normal)`, `x2`, `x5`, `x10`): Multiplies stamina, hands stamina, and oxygen regeneration rate.
 - **3. Gunplay**
   - **No Weapon Jams / Malfunctions**: Disables weapon misfires, failures to feed/eject, and overheat malfunctions.
   - **Weapon Recoil Reduction %** (`0%–100%`): Reduces weapon recoil kick (`0%` = normal, `100%` = zero recoil).
@@ -54,19 +55,26 @@ Open the BepInEx Configuration Manager in-game (**F1** by default in SPT 5.0) an
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
   - **Mute Audio When Paused**: Mutes all game audio while paused.
   - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey.
+- **10. Extract**
+  - **Use any extraction point**: Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction.
 
 ---
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.3.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.4.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.3**.
+3. Launch the game and open the Configuration Manager (**F1** by default) to configure **RDPrint-DadGamerMode 5.0.4**.
 
 ---
 
 ## Changelog
+
+### v5.0.4 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Extract (`10. Extract`)**: Added **Use any extraction point** so solo players can extract from any active PMC, Scav, or Co-op extraction point without needing a Scav partner or matching spawn side.
+- **Stamina Regen (`2. COD Regen`)**: Added **Stamina regen rate** dropdown (`1x (Normal)`, `x2`, `x5`, `x10`) to boost stamina, hands stamina, and oxygen regeneration speed.
+- **Tooltip Clarity**: Clarified tooltips for `Enemy Damage Multiplier`, `Reload/Unload Time Multiplier`, damage sliders, `Instant Production`, `Enable Pause`, and `Auto-Pause on Alt-Tab`.
 
 ### v5.0.3 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Health & Damage**: Added **No Equipment Durability Loss** (prevents equipped armor, plates, helmets, and visors from taking durability damage), **Faster Med & Surgery** (`2x Faster`, `5x Faster`, `10x Faster`, `Instant`), and a separate **Faster Eating & Drinking** toggle.

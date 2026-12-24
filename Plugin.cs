@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.3")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.4")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -44,6 +44,8 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> CODBleedingDamageToggle { get; set; }
         public static ConfigEntry<bool> CODAutoHealBleeds { get; set; }
         public static ConfigEntry<bool> CODAutoHealBrokenLimbs { get; set; }
+        public static ConfigEntry<string> StaminaRegenRate { get; set; }
+        private static readonly string[] StaminaRegenRateList = new string[] { "1x (Normal)", "x2", "x5", "x10" };
         public static ConfigEntry<bool> NoWeaponJams { get; set; }
         public static ConfigEntry<int> WeaponRecoilReduction { get; set; }
         public static ConfigEntry<bool> NoWeaponDurabilityLoss { get; set; }
@@ -75,6 +77,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<KeyboardShortcut> PauseHotkey { get; set; }
         public static ConfigEntry<bool> PauseAudio { get; set; }
         public static ConfigEntry<bool> ShowPauseOverlay { get; set; }
+        public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
 
         internal static ManualLogSource Logger { get; set; }
 
@@ -96,6 +99,7 @@ namespace RDPrint.DadGamerMode
             const string hideoutCat = "7. Hideout";
             const string timerCat = "8. Raid Timer";
             const string pauseCat = "9. Pause";
+            const string extractCat = "10. Extract";
 
             Godmode = Config.Bind("1. Health", "Godmode", false, new ConfigDescription("Makes you invincible to all damage except fall damage",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 11 }));
@@ -112,10 +116,10 @@ namespace RDPrint.DadGamerMode
             PercentageHeadShotDamageOnly = Config.Bind("1. Health", "Percentage Headshot Damage", false, new ConfigDescription("Scale headshot damage separately (overrides All-Body Damage Taken %)",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Custom Headshot Damage", IsAdvanced = false, Order = 7 }));
 
-            CustomHeadDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (Only Head)", 100, new ConfigDescription("Headshot damage percentage when Custom Headshot Damage is enabled",
+            CustomHeadDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (Only Head)", 100, new ConfigDescription("Headshot damage percentage when Custom Headshot Damage is enabled (0% = no damage, 100% = normal)",
                 new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Headshot Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 6 }));
 
-            CustomDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (All Body)", 100, new ConfigDescription("Incoming damage percentage across all body parts (100% is normal)",
+            CustomDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (All Body)", 100, new ConfigDescription("Incoming damage percentage across all body parts (0% = no damage, 100% = normal)",
                 new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "All-Body Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 5 }));
 
             NoEquipmentDurabilityLoss = Config.Bind(healthCat, "No Equipment Durability Loss", false, new ConfigDescription("Prevents equipped armor, ballistic plates, helmets, and visors from taking durability damage when hit",
@@ -131,22 +135,25 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Eating & Drinking", IsAdvanced = false, Order = 1 }));
 
             CODModeToggle = Config.Bind("2. COD", "CODMode", false, new ConfigDescription("Gradually regenerates lost health over time after avoiding damage",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 6 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 7 }));
 
             CODModeHealRate = Config.Bind("2. COD", "CODMode Heal Rate", 10f, new ConfigDescription("Health restored per second while regenerating",
-                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Rate (HP/s)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 5 }));
+                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Rate (HP/s)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 6 }));
 
             CODModeHealWait = Config.Bind("2. COD", "CODMode Heal Wait", 10f, new ConfigDescription("Seconds without taking damage before COD Mode regeneration begins",
-                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Delay (Seconds)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 4 }));
+                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Delay (Seconds)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 5 }));
 
             CODBleedingDamageToggle = Config.Bind("2. COD", "CODMode Bleeding Damage", false, new ConfigDescription("When enabled, bleeding and fractures still apply while COD Mode is active",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Keep Bleeds & Fractures", IsAdvanced = false, Order = 3 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Keep Bleeds & Fractures", IsAdvanced = false, Order = 4 }));
 
             CODAutoHealBleeds = Config.Bind("2. COD", "CODMode Auto Heal Bleeds", true, new ConfigDescription("Automatically cure light and heavy bleeding when COD Mode heals",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Bleeds", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Bleeds", IsAdvanced = false, Order = 3 }));
 
             CODAutoHealBrokenLimbs = Config.Bind("2. COD", "CODMode Auto Heal Broken Limbs", true, new ConfigDescription("Automatically heal fractures and restore blacked limbs when COD Mode heals",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Broken Limbs", IsAdvanced = false, Order = 1 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Broken Limbs", IsAdvanced = false, Order = 2 }));
+
+            StaminaRegenRate = Config.Bind(codCat, "Stamina regen rate", "1x (Normal)", new ConfigDescription("Multiplies stamina, hands stamina, and oxygen regeneration rate (1x = normal, x2 / x5 / x10 = faster regen)",
+                new AcceptableValueList<string>(StaminaRegenRateList), new ConfigurationManagerAttributes { Category = codCat, DispName = "Stamina regen rate", IsAdvanced = false, Order = 1 }));
 
             NoWeaponJams = Config.Bind(gunplayCat, "No Weapon Jams / Malfunctions", false, new ConfigDescription("Prevents weapon jams, misfires, failures to feed/eject, and overheat malfunctions",
                 null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "No Weapon Jams / Malfunctions", IsAdvanced = false, Order = 6 }));
@@ -160,13 +167,13 @@ namespace RDPrint.DadGamerMode
             ToggleReloadUnloadSpeed = Config.Bind("3. QOL", "Enable Reload/Unload Mag Speed", false, new ConfigDescription("Enable custom magazine reload and unload speed multipliers",
                 null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Custom Mag Load/Unload Speed", IsAdvanced = false, Order = 3 }));
 
-            ReloadSpeed = Config.Bind("3. QOL", "Reload Mag Speed", 0.85f, new ConfigDescription("Magazine reload time multiplier (lower is faster, 0 is instant)",
+            ReloadSpeed = Config.Bind("3. QOL", "Reload Mag Speed", 0.85f, new ConfigDescription("Magazine reload time multiplier (0.85 is normal, lower is faster, 0 is instant)",
                 new AcceptableValueRange<float>(0f, 0.85f), new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "  • Reload Time Multiplier", IsAdvanced = false, Order = 2 }));
 
-            UnloadSpeed = Config.Bind("3. QOL", "Unload Mag Speed", 0.3f, new ConfigDescription("Magazine unload time multiplier (lower is faster, 0 is instant)",
+            UnloadSpeed = Config.Bind("3. QOL", "Unload Mag Speed", 0.3f, new ConfigDescription("Magazine unload time multiplier (0.30 is normal, lower is faster, 0 is instant)",
                 new AcceptableValueRange<float>(0f, 0.3f), new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "  • Unload Time Multiplier", IsAdvanced = false, Order = 1 }));
 
-            enemyDamageMultiplier = Config.Bind("3. QOL", "Enemy Damage Multiplier", 1f, new ConfigDescription("Multiply damage dealt to enemies (1 is normal)",
+            enemyDamageMultiplier = Config.Bind("3. QOL", "Enemy Damage Multiplier", 1f, new ConfigDescription("Increases damage dealt to enemies (1 is normal; does not increase damage done to you)",
                 new AcceptableValueRange<float>(1, 20), new ConfigurationManagerAttributes { Category = combatCat, DispName = "Enemy Damage Multiplier", IsAdvanced = false, Order = 3 }));
 
             StormtrooperAimEnabled = Config.Bind("3. QOL", "Enemy Stormtrooper Aim", false, new ConfigDescription("Reduces aim accuracy for all AI enemies, including raid bosses (changeable mid-raid)",
@@ -211,7 +218,7 @@ namespace RDPrint.DadGamerMode
             UnlimitedKeyUses = Config.Bind(lootingCat, "Unlimited Key & Keycard Uses", false, new ConfigDescription("Prevents keys and door keycards from losing uses or being discarded when unlocking",
                 null, new ConfigurationManagerAttributes { Category = lootingCat, DispName = "Unlimited Key & Keycard Uses", IsAdvanced = false, Order = 1 }));
 
-            InstantProductionEnabled = Config.Bind("3. QOL", "Instant Production", false, new ConfigDescription("Produce hideout crafting items instantly",
+            InstantProductionEnabled = Config.Bind("3. QOL", "Instant Production", false, new ConfigDescription("Produce hideout crafting items instantly (excludes Bitcoin farm and fuel)",
                 null, new ConfigurationManagerAttributes { Category = hideoutCat, DispName = "Instant Production", IsAdvanced = false, Order = 2 }));
 
             InstantConstructionEnabled = Config.Bind("3. QOL", "Instant Construction", false, new ConfigDescription("Construct and upgrade hideout areas instantly",
@@ -226,10 +233,10 @@ namespace RDPrint.DadGamerMode
             RaidTimerSlowdown = Config.Bind(timerCat, "Raid Timer Speed", "2x Slower", new ConfigDescription("Countdown slowdown preset when Slow Raid Timer is enabled",
                 new AcceptableValueList<string>(RaidTimerSlowdownList), new ConfigurationManagerAttributes { Category = timerCat, DispName = "  • Raid Timer Speed", IsAdvanced = false, Order = 1 }));
 
-            PauseEnabled = Config.Bind("4. Pause", "Enable Pause", false, new ConfigDescription("Enable the full game pause hotkey during raids",
+            PauseEnabled = Config.Bind("4. Pause", "Enable Pause", false, new ConfigDescription("Enable the full game pause hotkey during raids (disabled in Hideout)",
                 null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Enable Pause", IsAdvanced = false, Order = 5 }));
 
-            AutoPauseOnFocusLoss = Config.Bind("4. Pause", "Auto-Pause on Alt-Tab", false, new ConfigDescription("Automatically pause the raid when the game loses window focus (e.g. Alt-Tab)",
+            AutoPauseOnFocusLoss = Config.Bind("4. Pause", "Auto-Pause on Alt-Tab", false, new ConfigDescription("Automatically pause the raid when the game loses window focus (press Pause Hotkey to resume)",
                 null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Auto-Pause on Alt-Tab", IsAdvanced = false, Order = 4 }));
 
             PauseHotkey = Config.Bind("4. Pause", "Pause Hotkey", new KeyboardShortcut(KeyCode.End), new ConfigDescription("Hotkey to pause and unpause the entire game and raid timer",
@@ -241,9 +248,13 @@ namespace RDPrint.DadGamerMode
             ShowPauseOverlay = Config.Bind("4. Pause", "Show Pause Banner", true, new ConfigDescription("Show a PAUSED overlay banner while paused",
                 null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Show Pause Banner", IsAdvanced = false, Order = 1 }));
 
+            UseAnyExtractionPoint = Config.Bind(extractCat, "Use any extraction point", false, new ConfigDescription("Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction",
+                null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
+
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
+            UseAnyExtractionPoint.SettingChanged += (_, _) => ExtractHelpers.RefreshInRaid();
 
             new NewGamePatch().Enable();
             new ApplyDamage().Enable();
@@ -256,6 +267,9 @@ namespace RDPrint.DadGamerMode
             new ArmorTryShatterPatch().Enable();
             new MedsControllerSpawnPatch().Enable();
             new DoMedEffectPatch().Enable();
+            new PhysicalStaminaRestorationPatch().Enable();
+            new PhysicalHandsRestorationPatch().Enable();
+            new PhysicalOxygenRestorationPatch().Enable();
             new OnWeightUpdatedPatch().Enable();
             new StormtrooperAimPatch().Enable();
             new WeaponAllowMalfunctionPatch().Enable();
@@ -276,6 +290,13 @@ namespace RDPrint.DadGamerMode
             new LootableContainerSmoothOpenPatch().Enable();
             new WorldInteractiveUnlockOperationPatch().Enable();
             new KeycardDoorUnlockOperationPatch().Enable();
+            new InitAllExfiltrationPointsPatch().Enable();
+            new EligiblePointsByStringPatch().Enable();
+            new ExfilInfiltrationMatchPatch().Enable();
+            new ScavExfilInfiltrationMatchPatch().Enable();
+            new SharedExfilInfiltrationMatchPatch().Enable();
+            new ScavCooperationUpdateStatusPatch().Enable();
+            new ScavCooperationMetPatch().Enable();
             new InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
