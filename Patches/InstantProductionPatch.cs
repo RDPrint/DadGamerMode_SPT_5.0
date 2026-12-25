@@ -28,7 +28,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if (__instance == null || __instance.ProducingItems == null)
                 {
-                    return false;
+                    return true;
                 }
 
                 var itemsToComplete = new List<KeyValuePair<string, ProducingItemController>>();

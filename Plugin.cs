@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.9")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.10")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -46,6 +46,11 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> CODAutoHealBrokenLimbs { get; set; }
         public static ConfigEntry<string> StaminaRegenRate { get; set; }
         private static readonly string[] StaminaRegenRateList = new string[] { "1x (Normal)", "x2", "x5", "x10" };
+        public static ConfigEntry<bool> SecondChanceMode { get; set; }
+        public static ConfigEntry<string> SecondChanceRestore { get; set; }
+        private static readonly string[] SecondChanceRestoreList = new string[] { "1 HP", "50% HP", "100% HP" };
+        public static ConfigEntry<bool> SecondChanceClearDebuffs { get; set; }
+        public static ConfigEntry<bool> SecondChanceNotification { get; set; }
         public static ConfigEntry<bool> NoWeaponJams { get; set; }
         public static ConfigEntry<int> WeaponRecoilReduction { get; set; }
         public static ConfigEntry<bool> NoWeaponDurabilityLoss { get; set; }
@@ -58,9 +63,13 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<float> ReloadSpeed { get; set; }
         public static ConfigEntry<float> UnloadSpeed { get; set; }
         public static ConfigEntry<float> enemyDamageMultiplier { get; set; }
+        public static ConfigEntry<bool> IgnoreEnemyArmor { get; set; }
         public static ConfigEntry<int> totalWeightReductionPercentage { get; set; }
         public static ConfigEntry<bool> NoConcussionBlurTunnelVision { get; set; }
         public static ConfigEntry<bool> NoArmorPenalties { get; set; }
+        public static ConfigEntry<bool> PlayerMovementSpeedEnabled { get; set; }
+        public static ConfigEntry<string> MovementSpeedMultiplier { get; set; }
+        private static readonly string[] MovementSpeedMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
         public static ConfigEntry<bool> StormtrooperAimEnabled { get; set; }
         public static ConfigEntry<string> StormtrooperAimAccuracy { get; set; }
         private static readonly string[] StormtrooperAimAccuracyList = new string[] { "25%", "50%", "75%", "100%" };
@@ -80,11 +89,29 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<KeyboardShortcut> PauseHotkey { get; set; }
         public static ConfigEntry<bool> PauseAudio { get; set; }
         public static ConfigEntry<bool> ShowPauseOverlay { get; set; }
+        public static ConfigEntry<string> PauseBannerPosition { get; set; }
+        private static readonly string[] PauseBannerPositionList = new string[] { "Top", "Center", "Bottom" };
         public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
         public static ConfigEntry<bool> UnlockAnyDoor { get; set; }
         public static ConfigEntry<bool> PredatorModeEnabled { get; set; }
         public static ConfigEntry<KeyboardShortcut> PredatorModeHotkey { get; set; }
         public static ConfigEntry<bool> PredatorModeBanner { get; set; }
+        public static ConfigEntry<bool> OddJobMode { get; set; }
+        public static ConfigEntry<int> OddJobHeightPercent { get; set; }
+        public static ConfigEntry<bool> TinyEnemies { get; set; }
+        public static ConfigEntry<int> TinyEnemiesHeightPercent { get; set; }
+        public static ConfigEntry<bool> BigHeadMode { get; set; }
+        public static ConfigEntry<string> BigHeadSize { get; set; }
+        private static readonly string[] BigHeadSizeList = new string[] { "2x", "3x", "5x" };
+        public static ConfigEntry<bool> LaunchModeEnabled { get; set; }
+        public static ConfigEntry<string> LaunchModePower { get; set; }
+        private static readonly string[] LaunchModePowerList = new string[] { "2x", "5x", "10x", "20x" };
+        public static ConfigEntry<bool> TurboFireRateEnabled { get; set; }
+        public static ConfigEntry<string> TurboFireRateMultiplier { get; set; }
+        private static readonly string[] TurboFireRateMultiplierList = new string[] { "2x", "3x", "5x" };
+        public static ConfigEntry<bool> MoonJumpEnabled { get; set; }
+        public static ConfigEntry<string> MoonJumpMultiplier { get; set; }
+        private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
 
         internal static ManualLogSource Logger { get; set; }
 
@@ -143,25 +170,37 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Eating & Drinking", IsAdvanced = false, Order = 1 }));
 
             CODModeToggle = Config.Bind("2. COD", "CODMode", false, new ConfigDescription("Gradually regenerates lost health over time after avoiding damage",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 7 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 11 }));
 
             CODModeHealRate = Config.Bind("2. COD", "CODMode Heal Rate", 10f, new ConfigDescription("Health restored per second while regenerating",
-                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Rate (HP/s)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 6 }));
+                new AcceptableValueRange<float>(0f, 100f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Rate (HP/s)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 10 }));
 
             CODModeHealWait = Config.Bind("2. COD", "CODMode Heal Wait", 10f, new ConfigDescription("Seconds without taking damage before COD Mode regeneration begins",
-                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Delay (Seconds)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 5 }));
+                new AcceptableValueRange<float>(0f, 600f), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Heal Delay (Seconds)", IsAdvanced = false, ShowRangeAsPercent = false, Order = 9 }));
 
             CODBleedingDamageToggle = Config.Bind("2. COD", "CODMode Bleeding Damage", false, new ConfigDescription("When enabled, bleeding and fractures still apply while COD Mode is active",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Keep Bleeds & Fractures", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Keep Bleeds & Fractures", IsAdvanced = false, Order = 8 }));
 
             CODAutoHealBleeds = Config.Bind("2. COD", "CODMode Auto Heal Bleeds", true, new ConfigDescription("Automatically cure light and heavy bleeding when COD Mode heals",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Bleeds", IsAdvanced = false, Order = 3 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Bleeds", IsAdvanced = false, Order = 7 }));
 
             CODAutoHealBrokenLimbs = Config.Bind("2. COD", "CODMode Auto Heal Broken Limbs", true, new ConfigDescription("Automatically heal fractures and restore blacked limbs when COD Mode heals",
-                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Broken Limbs", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Auto-Heal Broken Limbs", IsAdvanced = false, Order = 6 }));
 
             StaminaRegenRate = Config.Bind(codCat, "Stamina regen rate", "1x (Normal)", new ConfigDescription("Multiplies stamina, hands stamina, and oxygen regeneration rate (1x = normal, x2 / x5 / x10 = faster regen)",
-                new AcceptableValueList<string>(StaminaRegenRateList), new ConfigurationManagerAttributes { Category = codCat, DispName = "Stamina regen rate", IsAdvanced = false, Order = 1 }));
+                new AcceptableValueList<string>(StaminaRegenRateList), new ConfigurationManagerAttributes { Category = codCat, DispName = "Stamina regen rate", IsAdvanced = false, Order = 5 }));
+
+            SecondChanceMode = Config.Bind(codCat, "Second Chance Mode", false, new ConfigDescription("Saves you once per raid from a lethal hit (gunshots, grenades, claymores, mines, or first sniper hit) by restoring Head/Thorax HP and granting 1.5s grace protection (resets each raid; ignored if Godmode or Keep 1 Health is active)",
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Second Chance Mode", IsAdvanced = false, Order = 4 }));
+
+            SecondChanceRestore = Config.Bind(codCat, "Second Chance Restore", "1 HP", new ConfigDescription("HP restored to Head and Thorax when Second Chance Mode triggers (never lowers existing higher HP)",
+                new AcceptableValueList<string>(SecondChanceRestoreList), new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Second Chance Restore", IsAdvanced = false, Order = 3 }));
+
+            SecondChanceClearDebuffs = Config.Bind(codCat, "Second Chance Clear Debuffs", true, new ConfigDescription("Clears bleeds, fractures, pain, stun, and concussion when Second Chance Mode triggers",
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Second Chance Clear Debuffs", IsAdvanced = false, Order = 2 }));
+
+            SecondChanceNotification = Config.Bind(codCat, "Second Chance Notification", true, new ConfigDescription("Shows a brief on-screen popup when Second Chance Mode saves you",
+                null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Second Chance Notification", IsAdvanced = false, Order = 1 }));
 
             InfiniteAmmo = Config.Bind(gunplayCat, "Infinite Ammo", false, new ConfigDescription("Currently loaded ammo does not diminish when firing (supports magazines, chambers, revolvers, break-actions, and underbarrel launchers)",
                 null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Infinite Ammo", IsAdvanced = false, Order = 9 }));
@@ -190,6 +229,9 @@ namespace RDPrint.DadGamerMode
             UnloadSpeed = Config.Bind("3. QOL", "Unload Mag Speed", 0.3f, new ConfigDescription("Magazine unload time multiplier (0.30 is normal, lower is faster, 0 is instant)",
                 new AcceptableValueRange<float>(0f, 0.3f), new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "  • Unload Time Multiplier", IsAdvanced = false, Order = 1 }));
 
+            IgnoreEnemyArmor = Config.Bind(combatCat, "Damage ignores enemy armour", false, new ConfigDescription("All shots and explosions from you ignore enemy armor, helmets, face shields, and ballistic plates, dealing full flesh damage without damaging enemy armor durability",
+                null, new ConfigurationManagerAttributes { Category = combatCat, DispName = "Damage ignores enemy armour", IsAdvanced = false, Order = 4 }));
+
             enemyDamageMultiplier = Config.Bind("3. QOL", "Enemy Damage Multiplier", 1f, new ConfigDescription("Increases damage dealt to enemies (1 is normal; does not increase damage done to you)",
                 new AcceptableValueRange<float>(1, 20), new ConfigurationManagerAttributes { Category = combatCat, DispName = "Enemy Damage Multiplier", IsAdvanced = false, Order = 3 }));
 
@@ -198,6 +240,12 @@ namespace RDPrint.DadGamerMode
 
             StormtrooperAimAccuracy = Config.Bind("3. QOL", "Enemy Aim Accuracy", "50%", new ConfigDescription("Accuracy preset for all enemies when Enemy Stormtrooper Aim is enabled (100% is normal)",
                 new AcceptableValueList<string>(StormtrooperAimAccuracyList), new ConfigurationManagerAttributes { Category = combatCat, DispName = "  • Enemy Aim Accuracy", IsAdvanced = false, Order = 1 }));
+
+            PlayerMovementSpeedEnabled = Config.Bind(survivalCat, "Player Movement Speed", false, new ConfigDescription("Multiplies your horizontal walking and sprinting speed (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Player Movement Speed", IsAdvanced = false, Order = 9 }));
+
+            MovementSpeedMultiplier = Config.Bind(survivalCat, "Movement Speed Multiplier", "2x", new ConfigDescription("Speed preset when Player Movement Speed is enabled",
+                new AcceptableValueList<string>(MovementSpeedMultiplierList), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "  • Movement Speed Multiplier", IsAdvanced = false, Order = 8 }));
 
             NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("Removes all falling damage",
                 null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Falling Damage", IsAdvanced = false, Order = 7 }));
@@ -251,34 +299,73 @@ namespace RDPrint.DadGamerMode
                 new AcceptableValueList<string>(RaidTimerSlowdownList), new ConfigurationManagerAttributes { Category = timerCat, DispName = "  • Raid Timer Speed", IsAdvanced = false, Order = 1 }));
 
             PauseEnabled = Config.Bind("4. Pause", "Enable Pause", false, new ConfigDescription("Enable the full game pause hotkey during raids (disabled in Hideout)",
-                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Enable Pause", IsAdvanced = false, Order = 5 }));
+                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Enable Pause", IsAdvanced = false, Order = 6 }));
 
             AutoPauseOnFocusLoss = Config.Bind("4. Pause", "Auto-Pause on Alt-Tab", false, new ConfigDescription("Automatically pause the raid when the game loses window focus (press Pause Hotkey to resume)",
-                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Auto-Pause on Alt-Tab", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Auto-Pause on Alt-Tab", IsAdvanced = false, Order = 5 }));
 
             PauseHotkey = Config.Bind("4. Pause", "Pause Hotkey", new KeyboardShortcut(KeyCode.End), new ConfigDescription("Hotkey to pause and unpause the entire game and raid timer",
-                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Pause Hotkey", IsAdvanced = false, Order = 3 }));
+                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Pause Hotkey", IsAdvanced = false, Order = 4 }));
 
             PauseAudio = Config.Bind("4. Pause", "Mute Audio When Paused", true, new ConfigDescription("Mute all game audio while paused",
-                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Mute Audio When Paused", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Mute Audio When Paused", IsAdvanced = false, Order = 3 }));
 
             ShowPauseOverlay = Config.Bind("4. Pause", "Show Pause Banner", true, new ConfigDescription("Show a PAUSED overlay banner while paused",
-                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Show Pause Banner", IsAdvanced = false, Order = 1 }));
+                null, new ConfigurationManagerAttributes { Category = pauseCat, DispName = "Show Pause Banner", IsAdvanced = false, Order = 2 }));
+
+            PauseBannerPosition = Config.Bind("4. Pause", "Pause Banner Position", "Top", new ConfigDescription("Choose where the PAUSED banner appears on screen (Top, Center, or Bottom)",
+                new AcceptableValueList<string>(PauseBannerPositionList), new ConfigurationManagerAttributes { Category = pauseCat, DispName = "  • Pause Banner Position", IsAdvanced = false, Order = 1 }));
 
             UseAnyExtractionPoint = Config.Bind(extractCat, "Use any extraction point", false, new ConfigDescription("Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction",
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 16 }));
 
             PredatorModeEnabled = Config.Bind(miscCat, "Predator Mode", false, new ConfigDescription("Enable full-screen thermal and night vision cycling during raids without equipping goggles (resets to Normal on raid exit)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 3 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 15 }));
 
             PredatorModeHotkey = Config.Bind(miscCat, "Predator Mode Hotkey", new KeyboardShortcut(KeyCode.H), new ConfigDescription("Hotkey to cycle Normal -> White Hot -> Black Hot -> Fusion -> Rainbow -> Green NVG -> White-Phosphor NVG",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Vision Cycle Hotkey", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Vision Cycle Hotkey", IsAdvanced = false, Order = 14 }));
 
             PredatorModeBanner = Config.Bind(miscCat, "Show Vision Mode Banner", true, new ConfigDescription("Show a brief on-screen vision mode name popup when cycling Predator Mode presets",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Show Vision Mode Name Popup", IsAdvanced = false, Order = 1 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Show Vision Mode Name Popup", IsAdvanced = false, Order = 13 }));
+
+            OddJobMode = Config.Bind(miscCat, "Odd Job Mode", false, new ConfigDescription("Shrinks your player height, gear, and equipped weapons proportionally while compensating movement speed (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Odd Job Mode", IsAdvanced = false, Order = 12 }));
+
+            OddJobHeightPercent = Config.Bind(miscCat, "Odd Job Height %", 25, new ConfigDescription("Player height percentage when Odd Job Mode is enabled (20% = lowest safe height, 50% = half height)",
+                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Odd Job Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 11 }));
+
+            TinyEnemies = Config.Bind(miscCat, "Tiny Enemies", false, new ConfigDescription("Shrinks all enemies, their gear, weapons, and hitboxes proportionally (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Tiny Enemies", IsAdvanced = false, Order = 10 }));
+
+            TinyEnemiesHeightPercent = Config.Bind(miscCat, "Tiny Enemies Height %", 25, new ConfigDescription("Enemy height percentage when Tiny Enemies is enabled (20% = tiny, 50% = half height)",
+                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Tiny Enemies Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 9 }));
+
+            BigHeadMode = Config.Bind(miscCat, "Big Head Mode", false, new ConfigDescription("Enlarges enemy heads, helmets, and head hitboxes without affecting the player (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Big Head Mode (Enemies Only)", IsAdvanced = false, Order = 8 }));
+
+            BigHeadSize = Config.Bind(miscCat, "Big Head Size", "3x", new ConfigDescription("Enemy head and hitbox size multiplier when Big Head Mode is enabled",
+                new AcceptableValueList<string>(BigHeadSizeList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Big Head Size", IsAdvanced = false, Order = 7 }));
+
+            LaunchModeEnabled = Config.Bind(miscCat, "Launch Mode (Super Ragdoll)", false, new ConfigDescription("Launches killed enemies backwards and slightly upward with force for comic ragdoll knockback",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Launch Mode (Super Ragdoll)", IsAdvanced = false, Order = 6 }));
+
+            LaunchModePower = Config.Bind(miscCat, "Ragdoll Launch Power", "10x", new ConfigDescription("Ragdoll knockback power when Launch Mode is enabled",
+                new AcceptableValueList<string>(LaunchModePowerList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Ragdoll Launch Power", IsAdvanced = false, Order = 5 }));
+
+            TurboFireRateEnabled = Config.Bind(miscCat, "Turbo Fire Rate", false, new ConfigDescription("Multiplies your weapon full-auto and semi-auto fire rate (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Turbo Fire Rate", IsAdvanced = false, Order = 4 }));
+
+            TurboFireRateMultiplier = Config.Bind(miscCat, "Fire Rate Multiplier", "2x", new ConfigDescription("Fire rate multiplier when Turbo Fire Rate is enabled",
+                new AcceptableValueList<string>(TurboFireRateMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Multiplier", IsAdvanced = false, Order = 3 }));
+
+            MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height so you can clear obstacles and rooftops (pairs well with No Falling Damage)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Moon Jump", IsAdvanced = false, Order = 2 }));
+
+            MoonJumpMultiplier = Config.Bind(miscCat, "Moon Jump Multiplier", "2x", new ConfigDescription("Jump height multiplier when Moon Jump is enabled",
+                new AcceptableValueList<string>(MoonJumpMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Moon Jump Multiplier", IsAdvanced = false, Order = 1 }));
 
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
@@ -301,6 +388,10 @@ namespace RDPrint.DadGamerMode
             new PhysicalOxygenRestorationPatch().Enable();
             new OnWeightUpdatedPatch().Enable();
             new StormtrooperAimPatch().Enable();
+            new ProceedDamageThroughArmorPatch().Enable();
+            new SetShotStatusPatch().Enable();
+            new ShotIsShotDeflectedByHeavyArmorPatch().Enable();
+            new ApplyExplosionDamageToArmorPatch().Enable();
             new WeaponAllowMalfunctionPatch().Enable();
             new FirearmGetTotalMalfunctionChancePatch().Enable();
             new WeaponRecoilPatch().Enable();
@@ -341,6 +432,13 @@ namespace RDPrint.DadGamerMode
             new UnlockAnyCardReaderPatch().Enable();
             new PredatorCameraNightVisionPatch().Enable();
             new PredatorCameraThermalVisionPatch().Enable();
+            new PlayerMovementSpeedPatch().Enable();
+            new OddJobHeadBumpPatch().Enable();
+            new OddJobCanStandAtPatch().Enable();
+            new MoonJumpPatch().Enable();
+            new TurboFireRatePatch().Enable();
+            new TurboSingleFireRatePatch().Enable();
+            new LaunchModePlayerOnDeadPatch().Enable();
             new InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
@@ -365,6 +463,7 @@ namespace RDPrint.DadGamerMode
             [PatchPostfix]
             private static void PatchPostfix(GameWorld __instance)
             {
+                SecondChanceHelpers.ResetRaidState();
                 AmmoAndGrenadeHelpers.ResetRaidState();
                 CODModeComponent.Enable(__instance);
                 MaxStaminaComponent.Enable(__instance);
@@ -374,6 +473,7 @@ namespace RDPrint.DadGamerMode
                 MagReloadSpeed.Enable(__instance);
                 PauseComponent.Enable(__instance);
                 PredatorVisionComponent.Enable(__instance);
+                ArcadeComponent.Enable(__instance);
                 LootingTweaksHelpers.ApplyContainerOpenDelay();
                 RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             }

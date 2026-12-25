@@ -27,6 +27,7 @@ namespace RDPrint.DadGamerMode.Features
         private bool isRegenerating;
         private bool _subscribed;
         private bool _needsEffectCleanup;
+        private GUIStyle _secondChanceTextStyle;
 
         private Action<Player> _deadOrUnspawnHandler;
         private Action<DamageInfo, EBodyPart, float> _beingHitHandler;
@@ -228,6 +229,8 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
+            Patches.SecondChanceHelpers.Tick(Time.unscaledDeltaTime);
+
             if (!TryInitialize())
             {
                 return;
@@ -316,8 +319,36 @@ namespace RDPrint.DadGamerMode.Features
             healthController = null;
         }
 
+        private void OnGUI()
+        {
+            if (!Patches.SecondChanceHelpers.TryGetBanner(out string bannerText))
+            {
+                return;
+            }
+
+            if (_secondChanceTextStyle == null)
+            {
+                _secondChanceTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 16,
+                    fontStyle = FontStyle.Bold
+                };
+                _secondChanceTextStyle.normal.textColor = new Color(1f, 0.78f, 0.28f, 1f);
+            }
+
+            const float width = 320f;
+            const float height = 36f;
+            float x = (Screen.width - width) * 0.5f;
+            float y = 72f;
+
+            GUI.Box(new Rect(x, y, width, height), string.Empty, GUI.skin.box);
+            GUI.Label(new Rect(x, y, width, height), bannerText, _secondChanceTextStyle);
+        }
+
         private void OnDestroy()
         {
+            Patches.SecondChanceHelpers.ResetRaidState();
             Disable();
         }
 

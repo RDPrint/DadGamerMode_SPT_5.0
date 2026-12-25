@@ -395,7 +395,7 @@ namespace RDPrint.DadGamerMode.Features
                 _bannerTitleStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    fontSize = 24,
+                    fontSize = 36,
                     fontStyle = FontStyle.Bold
                 };
                 _bannerTitleStyle.normal.textColor = Color.white;
@@ -403,22 +403,38 @@ namespace RDPrint.DadGamerMode.Features
                 _bannerSubStyle = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    fontSize = 13
+                    fontSize = 20
                 };
                 _bannerSubStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f, 1f);
             }
 
             TimeSpan pausedFor = DateTime.UtcNow - _pausedUtc;
-            float width = 340f;
-            float height = 74f;
-            Rect rect = new Rect((Screen.width - width) * 0.5f, 28f, width, height);
+            float width = 510f;
+            float height = 111f;
+            float y = GetBannerY(height);
+            Rect rect = new Rect((Screen.width - width) * 0.5f, y, width, height);
 
             GUI.Box(rect, string.Empty, _bannerBoxStyle);
-            GUI.Label(new Rect(rect.x, rect.y + 8f, width, 32f), "PAUSED", _bannerTitleStyle);
+            GUI.Label(new Rect(rect.x, rect.y + 12f, width, 48f), "PAUSED", _bannerTitleStyle);
             GUI.Label(
-                new Rect(rect.x, rect.y + 42f, width, 22f),
+                new Rect(rect.x, rect.y + 63f, width, 33f),
                 $"Press {dadGamerPlugin.PauseHotkey.Value} to resume ({pausedFor:mm\\:ss})",
                 _bannerSubStyle);
+        }
+
+        private static float GetBannerY(float height)
+        {
+            string pos = dadGamerPlugin.PauseBannerPosition.Value;
+            if (string.Equals(pos, "Center", StringComparison.OrdinalIgnoreCase))
+            {
+                return (Screen.height - height) * 0.5f;
+            }
+            if (string.Equals(pos, "Bottom", StringComparison.OrdinalIgnoreCase))
+            {
+                return Screen.height - height - 28f;
+            }
+
+            return 28f;
         }
 
         private void OnDestroy()

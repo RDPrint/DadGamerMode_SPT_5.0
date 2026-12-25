@@ -73,7 +73,7 @@ namespace RDPrint.DadGamerMode.Patches
                     alignment = TextAnchor.MiddleCenter,
                     wordWrap = true,
                     stretchWidth = true,
-                    fontSize = 14,
+                    fontSize = 17,
                     fontStyle = FontStyle.Bold
                 };
             }
@@ -130,6 +130,15 @@ namespace RDPrint.DadGamerMode.Patches
 
             ConfigMenuStyleHelpers.CategoryIndex++;
             GUILayout.Label(text, ConfigMenuStyleHelpers.GetBoldHeaderStyle());
+            Rect labelRect = GUILayoutUtility.GetLastRect();
+            if (Event.current.type == EventType.Repaint && labelRect.width > 32f)
+            {
+                Color prevColor = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, 0.45f);
+                GUI.DrawTexture(new Rect(labelRect.x + 14f, labelRect.yMax + 1f, labelRect.width - 28f, 1f), Texture2D.whiteTexture);
+                GUI.color = prevColor;
+            }
+            GUILayout.Space(4f);
             return false;
         }
     }

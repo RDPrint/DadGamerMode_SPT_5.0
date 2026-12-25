@@ -102,10 +102,13 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 Il2CppReferenceArray<ExfiltrationPoint> points = controller.EligiblePoints(mainPlayer.Profile);
                 var secretPoints = controller.SecretEligiblePoints();
+                float seconds = game.GameTimer.EscapeDateTime.HasValue
+                    ? Math.Max(0f, game.GameTimer.EscapeTimeSeconds())
+                    : game.GameTimer.SessionSeconds();
                 gameUi.TimerPanel.SetTime(
                     DateTime.UtcNow.ToIl2Cpp(),
                     mainPlayer.Side,
-                    game.GameTimer.SessionSeconds(),
+                    seconds,
                     points,
                     secretPoints);
             }

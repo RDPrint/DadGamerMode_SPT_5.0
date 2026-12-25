@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.9** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.10** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -26,6 +26,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Auto-Heal Bleeds**: Automatically cures light and heavy bleeding when COD Mode heals.
   - **Auto-Heal Broken Limbs**: Automatically cures fractures and restores blacked limbs when COD Mode heals.
   - **Stamina regen rate** (`1x (Normal)`, `x2`, `x5`, `x10`): Multiplies stamina, hands stamina, and oxygen regeneration rate.
+  - **Second Chance Mode** (`Second Chance Restore`: `1 HP` / `50% HP` / `100% HP`, `Second Chance Clear Debuffs`, `Second Chance Notification`): Saves you once per raid from a lethal hit (gunshots, grenades, claymores, mines, or first sniper hit) by restoring Head/Thorax HP and granting 1.5s grace protection (resets each raid).
 - **3. Gunplay**
   - **Infinite Ammo**: Currently loaded ammo does not diminish when firing (supports magazines, chambers, revolvers, break-actions, and underbarrel launchers).
   - **Auto Reload Magazines**: Automatically refills magazines returned to your rig, pockets, or bag during a reload even with no loose ammo (skips quick-reload drops).
@@ -35,9 +36,11 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **No Weapon Durability Loss**: Keeps weapons at full durability and prevents overheat wear.
   - **Custom Mag Load/Unload Speed** (`Reload Time Multiplier`, `Unload Time Multiplier`): Adjust magazine load/unload time multipliers.
 - **4. Combat & AI**
+  - **Damage ignores enemy armour**: All shots and explosions from you ignore enemy armor, helmets, face shields, and ballistic plates, dealing full flesh damage without damaging enemy armor durability.
   - **Enemy Damage Multiplier**: Scale damage dealt to enemies.
   - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
 - **5. Movement & Survival**
+  - **Player Movement Speed** (`Movement Speed Multiplier`: `2x`, `3x`, `4x`, `5x`): Multiplies horizontal walking and sprinting speed live mid-raid.
   - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
   - **Infinite Stamina / Energy / Hydration**: Prevents stamina, oxygen, energy, and hydration drain.
   - **Item Weight %**: Scale total carried equipment weight (set before entering raid).
@@ -57,25 +60,38 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Auto-Pause on Alt-Tab**: Automatically pauses the raid when the game loses window focus (e.g., Alt-Tab).
   - **Pause Hotkey** (default: **`End`**): Selectable hotkey to freeze/unfreeze the entire game during a raid (disabled in Hideout). Freezes simulation, AI, physics, health/effect ticks, player input, and game audio, and pauses the raid countdown timer and time-of-day until resumed.
   - **Mute Audio When Paused**: Mutes all game audio while paused.
-  - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey.
+  - **Show Pause Banner**: Displays a centered `PAUSED` banner with elapsed pause time and the resume hotkey (configurable **Pause Banner Position**: `Top`, `Center`, `Bottom`).
 - **10. Extract**
   - **Use any extraction point**: Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction.
 - **11. Misc**
   - **Unlock any door**: Unlock any key-locked or keycard door, card reader, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors).
   - **Predator Mode** (`Vision Cycle Hotkey`, default **`H`**, plus `Show Vision Mode Name Popup`): Cycles full-screen thermal and night vision views (`Normal → White Hot → Black Hot → Fusion → Rainbow → Green NVG → White-Phosphor NVG`) without needing goggles, and resets to Normal on raid exit.
+  - **Odd Job Mode** (`20%–50%` height slider) & **Tiny Enemies** (`20%–50%` height slider): Proportionally shrinks your player (plus gear/weapons, with speed compensation) or enemies.
+  - **Big Head Mode (Enemies Only)** (`2x`, `3x`, `5x`): Enlarges enemy heads, helmets, and head hitboxes without affecting the player.
+  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`), and **Moon Jump** (`2x–5x`).
 
 ---
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.9.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.10.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.9**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.10**.
 
 ---
 
 ## Changelog
+
+### v5.0.10 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **New Features — Movement & Arcade Modes (`5. Movement & Survival` & `11. Misc`)**:
+  - **Player Movement Speed** (`2x`, `3x`, `4x`, `5x`): Multiplies horizontal walk/sprint speed live mid-raid.
+  - **Odd Job Mode** (`20%–50%` slider) & **Tiny Enemies** (`20%–50%` slider): Proportionally shrinks you (including gear/weapons, with speed compensation) or enemies.
+  - **Big Head Mode (Enemies Only)** (`2x`, `3x`, `5x`): Enlarges enemy heads, helmets, and head hitboxes without affecting the player.
+  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`), and **Moon Jump** (`2x–5x`).
+- **New Feature — Damage ignores enemy armour (`4. Combat & AI`)**: All shots and explosions from you bypass enemy armor, helmets, face shields, and ballistic plates, dealing full flesh damage directly without degrading enemy armor durability.
+- **New Feature — Second Chance Mode (`2. COD Regen`)**: Saves you once per raid from a fatal hit (gunshots, grenades, claymores, landmines, or first boundary sniper hit) by restoring Head/Thorax HP (`1 HP`, `50% HP`, or `100% HP`), optionally clearing negative debuffs, granting a 1.5s grace window against multi-hit blasts, and showing a brief popup. Resets automatically at the start of every raid.
+- **Pause, Menu & Fixes**: Added **Pause Banner Position** (`Top`, `Center`, `Bottom`) and +50% larger Pause banner; increased F12 section header size with underlined headings; fixed Odd Job jump judder and scaled crouch-to-stand clearance; fixed Second Chance clearing debuffs applied by the saving hit; fixed toggling **Use any extraction point** mid-raid preserving remaining raid time; and added stability guards across Raid, Auto Reload, and Hideout patches.
 
 ### v5.0.9 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Slow / Freeze Raid Timer Extraction Fix (`8. Raid Timer`)**: Updated **Slow Raid Timer** and **Freeze Raid Timer** to extend `SessionTime` and the escape deadline instead of shifting `_start` (`PastTime`), so extraction countdowns complete immediately when the HUD extract timer reaches `00:00` regardless of the raid timer multiplier.

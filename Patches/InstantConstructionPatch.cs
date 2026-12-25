@@ -19,17 +19,24 @@ namespace RDPrint.DadGamerMode.Patches
         [PatchPrefix]
         private static bool Prefix(ref Il2CppSystem.Threading.Tasks.Task __result, AreaData __instance, ref float waitingTime)
         {
-            if (dadGamerPlugin.InstantConstructionEnabled.Value)
+            try
             {
-                if (__instance == null)
+                if (dadGamerPlugin.InstantConstructionEnabled.Value)
                 {
-                    __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+                    if (__instance == null)
+                    {
+                        __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
+                        return false;
+                    }
+
+                    waitingTime = 0f;
+                    __result = InstantCompleteConstruction(__instance).ToIl2Cpp();
                     return false;
                 }
-
-                waitingTime = 0f;
-                __result = InstantCompleteConstruction(__instance).ToIl2Cpp();
-                return false;
+            }
+            catch (System.Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError(ex);
             }
 
             return true;
@@ -37,8 +44,15 @@ namespace RDPrint.DadGamerMode.Patches
 
         private static async Task InstantCompleteConstruction(AreaData __instance)
         {
-            await Task.Yield();
-            CompleteAreaStage(__instance);
+            try
+            {
+                await Task.Yield();
+                CompleteAreaStage(__instance);
+            }
+            catch (System.Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError(ex);
+            }
         }
 
         internal static void CompleteAreaStage(AreaData areaData)
@@ -66,12 +80,19 @@ namespace RDPrint.DadGamerMode.Patches
         [PatchPostfix]
         private static void Postfix(AreaData __instance)
         {
-            if (dadGamerPlugin.InstantConstructionEnabled.Value
-                && __instance != null
-                && __instance.CurrentStage != null
-                && __instance.CurrentStage.Waiting)
+            try
             {
-                InstantConstructionPatch.CompleteAreaStage(__instance);
+                if (dadGamerPlugin.InstantConstructionEnabled.Value
+                    && __instance != null
+                    && __instance.CurrentStage != null
+                    && __instance.CurrentStage.Waiting)
+                {
+                    InstantConstructionPatch.CompleteAreaStage(__instance);
+                }
+            }
+            catch (System.Exception ex)
+            {
+                dadGamerPlugin.Logger?.LogError(ex);
             }
         }
     }

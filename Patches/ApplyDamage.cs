@@ -77,6 +77,13 @@ namespace RDPrint.DadGamerMode.Patches
                         return false;
                     }
 
+                    if (SecondChanceHelpers.IsGraceActiveFor(__instance))
+                    {
+                        damage = 0f;
+                        __result = 0f;
+                        return false;
+                    }
+
                     if (bodyPart == EBodyPart.Head && dadGamerPlugin.IgnoreHeadShotDamage.Value)
                     {
                         damage = 0f;
@@ -139,6 +146,19 @@ namespace RDPrint.DadGamerMode.Patches
 
             return true;
         }
+
+        [PatchPostfix]
+        private static void Postfix(ActiveHealthController __instance)
+        {
+            try
+            {
+                SecondChanceHelpers.ClearDebuffsIfPending(__instance);
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+        }
     }
 
     internal class ChangeHealthPatch : ModulePatch
@@ -170,6 +190,12 @@ namespace RDPrint.DadGamerMode.Patches
                 }
 
                 if (dadGamerPlugin.Godmode.Value)
+                {
+                    value = 0f;
+                    return false;
+                }
+
+                if (SecondChanceHelpers.IsGraceActiveFor(__instance))
                 {
                     value = 0f;
                     return false;
