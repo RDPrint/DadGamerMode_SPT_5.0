@@ -10,8 +10,6 @@ namespace RDPrint.DadGamerMode.Patches
 {
     internal class DestroyBodyPartPatch : ModulePatch
     {
-        private static readonly EBodyPart[] critBodyParts = { EBodyPart.Stomach, EBodyPart.Head, EBodyPart.Chest };
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DestroyBodyPart));
@@ -33,19 +31,6 @@ namespace RDPrint.DadGamerMode.Patches
                     if (bodyPart == EBodyPart.Head && dadGamerPlugin.IgnoreHeadShotDamage.Value)
                     {
                         return false;
-                    }
-
-                    if (dadGamerPlugin.CODModeToggle.Value && !dadGamerPlugin.CODBleedingDamageToggle.Value)
-                    {
-                        return false;
-                    }
-
-                    if (dadGamerPlugin.CODModeToggle.Value && dadGamerPlugin.CODBleedingDamageToggle.Value)
-                    {
-                        if (Array.Exists(critBodyParts, element => element == bodyPart))
-                        {
-                            return false;
-                        }
                     }
 
                     if (dadGamerPlugin.Keep1Health.Value && HealthHelpers.IsKeep1HealthProtected(bodyPart))
@@ -124,11 +109,6 @@ namespace RDPrint.DadGamerMode.Patches
                 }
 
                 if (dadGamerPlugin.Godmode.Value || dadGamerPlugin.Keep1Health.Value)
-                {
-                    return false;
-                }
-
-                if (dadGamerPlugin.CODModeToggle.Value && !dadGamerPlugin.CODBleedingDamageToggle.Value)
                 {
                     return false;
                 }

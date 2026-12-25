@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.7** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.8** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -68,14 +68,17 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.7.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.8.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.7**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.8**.
 
 ---
 
 ## Changelog
+
+### v5.0.8 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **COD Regen Death Fix (`2. COD Regen`)**: Fixed **Enable COD Mode** accidentally blocking body part destruction and fatal damage even when **Godmode** and **Keep 1 Health** were turned off. Players using COD Regen now die normally to lethal damage and keep blacked limbs until COD regeneration starts after **Heal Delay**.
 
 ### v5.0.7 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Misc (`11. Misc`)**:
