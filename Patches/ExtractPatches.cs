@@ -105,6 +105,20 @@ namespace RDPrint.DadGamerMode.Patches
                 float seconds = game.GameTimer.EscapeDateTime.HasValue
                     ? Math.Max(0f, game.GameTimer.EscapeTimeSeconds())
                     : game.GameTimer.SessionSeconds();
+                var existingTimers = gameUi.TimerPanel._timers;
+                if (existingTimers != null)
+                {
+                    foreach (var kvp in existingTimers)
+                    {
+                        if (kvp.Value != null)
+                        {
+                            kvp.Value.Close();
+                            UnityEngine.Object.Destroy(kvp.Value.gameObject);
+                        }
+                    }
+                    existingTimers.Clear();
+                }
+
                 gameUi.TimerPanel.SetTime(
                     DateTimeExtensions.UtcNow,
                     mainPlayer.Side,

@@ -69,6 +69,12 @@ namespace RDPrint.DadGamerMode.Patches
                     return true;
                 }
 
+                if (hitCollider.TypeOfMaterial == MaterialType.Glass || hitCollider.TypeOfMaterial == MaterialType.GlassShattered)
+                {
+                    PartyAndPaintComponent.SpawnPaintGlassSplash(position, normal);
+                    return true;
+                }
+
                 PartyAndPaintComponent.SpawnPaintSplat(position, normal, hitCollider.transform, false);
 
                 if (effect != null)

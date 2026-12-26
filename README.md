@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.13** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.14** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -64,6 +64,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 - **10. Extract**
   - **Use any extraction point**: Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction.
 - **11. Misc**
+  - **Unlock maps** (`All Maps` or individual maps + **Apply Map Unlock** button): Clears `Route Unknown` and unlocks the selected map(s) immediately, persisting across raids and restarts.
   - **Unlock any door**: Unlock any key-locked or keycard door, card reader, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors).
   - **Predator Mode** (`Vision Cycle Hotkey`, default **`H`**, plus `Show Vision Mode Name Popup`): Cycles full-screen thermal and night vision views (`Normal → White Hot → Black Hot → Fusion → Rainbow → Green NVG → White-Phosphor NVG`) without needing goggles, and resets to Normal on raid exit.
   - **Odd Job Mode** (`20%–50%` height slider) & **Tiny Enemies** (`20%–50%` height slider): Proportionally shrinks your player (plus gear/weapons, with speed compensation) or enemies.
@@ -77,14 +78,20 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.13.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.14.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.13**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.14**.
 
 ---
 
 ## Changelog
+
+### v5.0.14 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Unlock Maps (`11. Misc`)**: Added an **Unlock maps** dropdown (`All Maps` or individual maps) and **Apply Map Unlock** button to clear `Route Unknown` and unlock maps immediately, persisting across raids and game restarts.
+- **Confetti Headshots Party Horn Fix (`11. Misc`)**: Fixed the spatial party horn sound not playing in SPT 5.0 by initializing `BetterAudio.PlayAtPoint` from `PlayOptions.Default` with a 3D `AudioSource` fallback.
+- **Paintball Glass Fix (`11. Misc`)**: Fixed shooting glass leaving paint splat decals floating in mid-air after the glass shatters; glass impacts now burst into colored paint droplets while letting the glass break normally.
+- **Extract Mid-Raid Toggle Fix (`10. Extract`)**: Fixed toggling **Use any extraction point** mid-raid throwing a duplicate dictionary key error in `ExtractionTimersPanel.SetTime` instead of refreshing the extract list cleanly.
 
 ### v5.0.13 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Faster Med & Surgery Movement Lock Fix (`1. Health & Damage`)**: Fixed CMS/Surv12 surgery kits and leg splints keeping you locked in place for the normal unscaled duration in the background after the sped-up animation finished, and ensured early cancellation does not consume a charge prematurely. Also synchronized active start/work state timers and per-second heal/energy/hydration rates across medkits, bandages, stimulators, and **Faster Eating & Drinking**.

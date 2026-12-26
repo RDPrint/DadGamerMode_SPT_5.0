@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.13")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.14")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -93,6 +93,9 @@ namespace RDPrint.DadGamerMode
         private static readonly string[] PauseBannerPositionList = new string[] { "Top", "Center", "Bottom" };
         public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
         public static ConfigEntry<bool> UnlockAnyDoor { get; set; }
+        public static ConfigEntry<string> UnlockMapsSelection { get; set; }
+        public static ConfigEntry<bool> UnlockMapsApply { get; set; }
+        public static ConfigEntry<string> UnlockedMapIds { get; set; }
         public static ConfigEntry<bool> PredatorModeEnabled { get; set; }
         public static ConfigEntry<KeyboardShortcut> PredatorModeHotkey { get; set; }
         public static ConfigEntry<bool> PredatorModeBanner { get; set; }
@@ -323,6 +326,35 @@ namespace RDPrint.DadGamerMode
             UseAnyExtractionPoint = Config.Bind(extractCat, "Use any extraction point", false, new ConfigDescription("Allows extracting solo from any active PMC, Scav, or Co-op extraction point regardless of spawn side or faction",
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
+            UnlockMapsSelection = Config.Bind(miscCat, "Unlock maps", "All Maps", new ConfigDescription("Select an individual map (or All Maps) to clear 'Route Unknown' and unlock it, then click Apply below",
+                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 22 }));
+
+            UnlockMapsApply = Config.Bind(miscCat, "Apply Map Unlock", false, new ConfigDescription("Click Apply to unlock the map selected in 'Unlock maps' (persists across raids and restarts)",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = miscCat,
+                    DispName = "  • Apply Map Unlock",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 21,
+                    CustomDrawer = _ =>
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Apply", GUILayout.MinWidth(90f), GUILayout.ExpandWidth(true)))
+                        {
+                            MapUnlockHelpers.ApplySelection(UnlockMapsSelection.Value);
+                        }
+                        if (!string.IsNullOrEmpty(MapUnlockHelpers.LastStatusMessage) && Time.unscaledTime - MapUnlockHelpers.LastStatusTime < 4f)
+                        {
+                            GUILayout.Label(MapUnlockHelpers.LastStatusMessage, GUILayout.ExpandWidth(false));
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                }));
+
+            UnlockedMapIds = Config.Bind(miscCat, "Unlocked Map IDs", string.Empty, new ConfigDescription("Internal persisted list of map IDs unlocked via Unlock maps",
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 20 }));
+
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 20 }));
 
@@ -447,6 +479,8 @@ namespace RDPrint.DadGamerMode
             new UnlockAnyDoorPatch().Enable();
             new UnlockAnyKeycardDoorPatch().Enable();
             new UnlockAnyCardReaderPatch().Enable();
+            new MapUnlockSetProfilePatch().Enable();
+            new MapUnlockRebuildLocationViewsPatch().Enable();
             new PredatorCameraNightVisionPatch().Enable();
             new PredatorCameraThermalVisionPatch().Enable();
             new PlayerMovementSpeedPatch().Enable();

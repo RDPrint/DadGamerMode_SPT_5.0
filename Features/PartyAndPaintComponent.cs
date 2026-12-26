@@ -425,6 +425,18 @@ namespace RDPrint.DadGamerMode.Features
             _instance.SpawnBulletSplatInternal(position, normal, attachTo, isEnemyBody);
         }
 
+        internal static void SpawnPaintGlassSplash(Vector3 position, Vector3 normal)
+        {
+            if (_instance == null || !dadGamerPlugin.PaintballMode.Value)
+            {
+                return;
+            }
+
+            _instance.EnsurePaintInitialized();
+            Vector3 safeNormal = normal.sqrMagnitude > 0.001f ? normal.normalized : Vector3.up;
+            _instance.EmitPaintDroplets(position, safeNormal, 14, 5.2f);
+        }
+
         internal static void SpawnGrenadePaintCluster(Vector3 position, Vector3 normal)
         {
             if (_instance == null || !dadGamerPlugin.PaintballMode.Value)
@@ -939,23 +951,24 @@ namespace RDPrint.DadGamerMode.Features
             if (Singleton<BetterAudio>.Instantiated && Singleton<BetterAudio>.Instance != null)
             {
                 BetterAudio audio = Singleton<BetterAudio>.Instance;
-                PlayOptions opts = new PlayOptions
-                {
-                    volume = 0.55f,
-                    pitch = 1f,
-                    spatialBlend = 1f,
-                    spatialize = true,
-                    useOcclusion = !dadGamerPlugin.PartyHornIgnoreOcclusion.Value,
-                    occlusionTest = occlusion
-                };
-                audio.PlayAtPoint(
+                PlayOptions opts = PlayOptions.Default;
+                opts.volume = 0.55f;
+                opts.pitch = 1f;
+                opts.spatialBlend = 1f;
+                opts.spatialize = true;
+                opts.useOcclusion = !dadGamerPlugin.PartyHornIgnoreOcclusion.Value;
+                opts.occlusionTest = occlusion;
+                BetterSource played = audio.PlayAtPoint(
                     position,
                     clip,
                     BetterAudio.AudioSourceGroupType.Character,
                     (int)HornMaxDistance,
                     ref opts,
                     distance * distance);
-                return;
+                if (played != null)
+                {
+                    return;
+                }
             }
 
             if (_fallbackAudioSource != null)
