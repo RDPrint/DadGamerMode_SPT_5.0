@@ -125,7 +125,27 @@ namespace RDPrint.DadGamerMode.Patches
                 medEffect.BuildUpTime = buildUp;
                 medEffect.WorkStateTime = work;
                 medEffect.ResidueStateTime = residue;
-                medEffect.WholeTime = Mathf.Max(minSegment, delay + buildUp + work + residue);
+
+                switch (medEffect.State)
+                {
+                    case EEffectState.Added:
+                        medEffect._stateTime = delay;
+                        break;
+                    case EEffectState.Started:
+                        medEffect._stateTime = work;
+                        if (work > 0f)
+                        {
+                            medEffect.SetHealthRatesPerSecond(
+                                medEffect._healthPoints / work,
+                                medEffect._energyPoints / work,
+                                medEffect._hydrationPoints / work,
+                                0f);
+                        }
+                        break;
+                    case EEffectState.Residued:
+                        medEffect._stateTime = residue;
+                        break;
+                }
             }
             catch (Exception e)
             {
