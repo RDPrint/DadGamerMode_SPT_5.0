@@ -18,13 +18,61 @@ namespace RDPrint.DadGamerMode.Patches
             public bool SpawnedInSession;
         }
 
+        internal struct PendingGrenadeBind
+        {
+            public InventoryController InvController;
+            public Item Replacement;
+            public EBoundItem BoundKey;
+        }
+
         private static readonly Dictionary<string, AmmoInfo> _lastKnownMagAmmo = new Dictionary<string, AmmoInfo>();
         private static readonly Dictionary<string, AmmoInfo> _pendingMagRefills = new Dictionary<string, AmmoInfo>();
+        private static readonly Dictionary<string, PendingGrenadeBind> _pendingGrenadeBinds = new Dictionary<string, PendingGrenadeBind>();
 
         internal static void ResetRaidState()
         {
             _lastKnownMagAmmo.Clear();
             _pendingMagRefills.Clear();
+            _pendingGrenadeBinds.Clear();
+        }
+
+        internal static void RegisterPendingGrenadeBind(string oldGrenadeId, InventoryController invController, Item replacement, EBoundItem boundKey)
+        {
+            if (string.IsNullOrEmpty(oldGrenadeId) || invController == null || replacement == null)
+            {
+                return;
+            }
+
+            _pendingGrenadeBinds[oldGrenadeId] = new PendingGrenadeBind
+            {
+                InvController = invController,
+                Replacement = replacement,
+                BoundKey = boundKey
+            };
+        }
+
+        internal static void TryRefreshPendingGrenadeBind(string oldGrenadeId)
+        {
+            if (string.IsNullOrEmpty(oldGrenadeId) || !_pendingGrenadeBinds.TryGetValue(oldGrenadeId, out PendingGrenadeBind pending))
+            {
+                return;
+            }
+
+            _pendingGrenadeBinds.Remove(oldGrenadeId);
+
+            if (pending.InvController == null || pending.Replacement == null)
+            {
+                return;
+            }
+
+            var boundItems = pending.InvController.Inventory?.FastAccess?.BoundItems;
+            if (boundItems != null && (!boundItems.TryGetValue(pending.BoundKey, out Item currentBound) || currentBound == null || currentBound.Id != pending.Replacement.Id))
+            {
+                return;
+            }
+
+            pending.InvController.RaiseBindItemEvent(new BindItemEventArgs(pending.Replacement, pending.BoundKey, CommandStatus.Begin, pending.InvController));
+            pending.InvController.RaiseBindItemEvent(new BindItemEventArgs(pending.Replacement, pending.BoundKey, CommandStatus.Succeed, pending.InvController));
         }
 
         internal static bool TryGetLocalPlayer(out Player mainPlayer)
@@ -999,10 +1047,39 @@ namespace RDPrint.DadGamerMode.Patches
                         OperationResult<BindResult> bindResult = BindResult.Run(__state.InvController, replacement, __state.BoundKey, false);
                         if (bindResult != null && bindResult.Succeeded && bindResult.Value != null)
                         {
+                            bindResult.Value.RaiseEvents(__state.InvController, CommandStatus.Begin);
                             bindResult.Value.RaiseEvents(__state.InvController, CommandStatus.Succeed);
                         }
+
+                        AmmoAndGrenadeHelpers.RegisterPendingGrenadeBind(__state.Grenade?.Id, __state.InvController, replacement, __state.BoundKey);
                     }
                 }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+        }
+    }
+
+    internal class DiscardResultRaiseEventsPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(DiscardResult), nameof(DiscardResult.RaiseEvents));
+        }
+
+        [PatchPostfix]
+        private static void Postfix(DiscardResult __instance, CommandStatus status)
+        {
+            try
+            {
+                if (status != CommandStatus.Succeed || !dadGamerPlugin.UnlimitedGrenades.Value || __instance == null || __instance.Item == null)
+                {
+                    return;
+                }
+
+                AmmoAndGrenadeHelpers.TryRefreshPendingGrenadeBind(__instance.Item.Id);
             }
             catch (Exception e)
             {

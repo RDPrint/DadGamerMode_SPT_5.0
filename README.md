@@ -69,19 +69,31 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Odd Job Mode** (`20%–50%` height slider) & **Tiny Enemies** (`20%–50%` height slider): Proportionally shrinks your player (plus gear/weapons, with speed compensation) or enemies.
   - **Big Head Mode (Enemies Only)** (`2x`, `3x`, `5x`): Enlarges enemy heads, helmets, and head hitboxes without affecting the player.
   - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`), and **Moon Jump** (`2x–5x`).
+  - **Paintball Mode**: All gunfire and explosive grenade blasts/shrapnel leave multi-colored, surface-clipped paint splatters (with wall drips, enemy armor/limb splats, and stretched paint droplets).
+  - **Confetti Headshots** (with **Party Horn Ignores Occlusion**): Any headshot kill bursts upward into fluttering confetti and plays a 3D party horn heard up to 200m away.
+  - **Kicked in the Nuts Mode**: Pitch-shifts all AI dialogue across Scavs, PMCs, Raiders, Rogues, and Bosses.
 
 ---
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.10.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.11.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.10**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.11**.
 
 ---
 
 ## Changelog
+
+### v5.0.11 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **New Features — Classic Cheat Modes (`11. Misc`)**:
+  - **Paintball Mode**: All gunfire and explosive grenade blasts/shrapnel leave bright, surface-clipped GoldenEye-style paint splatters across walls, objects, and enemies while preserving bullet impact sounds.
+  - **Confetti Headshots** (with **Party Horn Ignores Occlusion**): Headshot kills launch a classic upward burst of fluttering rainbow confetti and play a spatial party horn heard up to 200m away.
+  - **Kicked in the Nuts Mode**: Pitch-shifts all AI dialogue across Scavs, PMCs, Raiders, Rogues, and Bosses while safely restoring pooled audio sources.
+- **Menu & Fixes**:
+  - **Collapsible F12 Sections**: All 11 sections in Configuration Manager now start collapsed and expand/collapse cleanly on click (auto-expanding during search).
+  - **Unlimited Grenades Hotbar Fix**: Fixed thrown bound grenades (`4–9`) hiding their hotbar icon until opening the inventory.
 
 ### v5.0.10 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **New Features — Movement & Arcade Modes (`5. Movement & Survival` & `11. Misc`)**:

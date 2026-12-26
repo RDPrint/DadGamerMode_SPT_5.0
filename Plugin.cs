@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.10")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.11")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -112,6 +112,10 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> MoonJumpEnabled { get; set; }
         public static ConfigEntry<string> MoonJumpMultiplier { get; set; }
         private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
+        public static ConfigEntry<bool> PaintballMode { get; set; }
+        public static ConfigEntry<bool> ConfettiHeadshots { get; set; }
+        public static ConfigEntry<bool> PartyHornIgnoreOcclusion { get; set; }
+        public static ConfigEntry<bool> KickedInTheNutsMode { get; set; }
 
         internal static ManualLogSource Logger { get; set; }
 
@@ -320,52 +324,64 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 16 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 20 }));
 
             PredatorModeEnabled = Config.Bind(miscCat, "Predator Mode", false, new ConfigDescription("Enable full-screen thermal and night vision cycling during raids without equipping goggles (resets to Normal on raid exit)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 15 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 19 }));
 
             PredatorModeHotkey = Config.Bind(miscCat, "Predator Mode Hotkey", new KeyboardShortcut(KeyCode.H), new ConfigDescription("Hotkey to cycle Normal -> White Hot -> Black Hot -> Fusion -> Rainbow -> Green NVG -> White-Phosphor NVG",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Vision Cycle Hotkey", IsAdvanced = false, Order = 14 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Vision Cycle Hotkey", IsAdvanced = false, Order = 18 }));
 
             PredatorModeBanner = Config.Bind(miscCat, "Show Vision Mode Banner", true, new ConfigDescription("Show a brief on-screen vision mode name popup when cycling Predator Mode presets",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Show Vision Mode Name Popup", IsAdvanced = false, Order = 13 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Show Vision Mode Name Popup", IsAdvanced = false, Order = 17 }));
 
             OddJobMode = Config.Bind(miscCat, "Odd Job Mode", false, new ConfigDescription("Shrinks your player height, gear, and equipped weapons proportionally while compensating movement speed (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Odd Job Mode", IsAdvanced = false, Order = 12 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Odd Job Mode", IsAdvanced = false, Order = 16 }));
 
             OddJobHeightPercent = Config.Bind(miscCat, "Odd Job Height %", 25, new ConfigDescription("Player height percentage when Odd Job Mode is enabled (20% = lowest safe height, 50% = half height)",
-                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Odd Job Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 11 }));
+                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Odd Job Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 15 }));
 
             TinyEnemies = Config.Bind(miscCat, "Tiny Enemies", false, new ConfigDescription("Shrinks all enemies, their gear, weapons, and hitboxes proportionally (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Tiny Enemies", IsAdvanced = false, Order = 10 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Tiny Enemies", IsAdvanced = false, Order = 14 }));
 
             TinyEnemiesHeightPercent = Config.Bind(miscCat, "Tiny Enemies Height %", 25, new ConfigDescription("Enemy height percentage when Tiny Enemies is enabled (20% = tiny, 50% = half height)",
-                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Tiny Enemies Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 9 }));
+                new AcceptableValueRange<int>(20, 50), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Tiny Enemies Height %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 13 }));
 
             BigHeadMode = Config.Bind(miscCat, "Big Head Mode", false, new ConfigDescription("Enlarges enemy heads, helmets, and head hitboxes without affecting the player (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Big Head Mode (Enemies Only)", IsAdvanced = false, Order = 8 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Big Head Mode (Enemies Only)", IsAdvanced = false, Order = 12 }));
 
             BigHeadSize = Config.Bind(miscCat, "Big Head Size", "3x", new ConfigDescription("Enemy head and hitbox size multiplier when Big Head Mode is enabled",
-                new AcceptableValueList<string>(BigHeadSizeList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Big Head Size", IsAdvanced = false, Order = 7 }));
+                new AcceptableValueList<string>(BigHeadSizeList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Big Head Size", IsAdvanced = false, Order = 11 }));
 
             LaunchModeEnabled = Config.Bind(miscCat, "Launch Mode (Super Ragdoll)", false, new ConfigDescription("Launches killed enemies backwards and slightly upward with force for comic ragdoll knockback",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Launch Mode (Super Ragdoll)", IsAdvanced = false, Order = 6 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Launch Mode (Super Ragdoll)", IsAdvanced = false, Order = 10 }));
 
             LaunchModePower = Config.Bind(miscCat, "Ragdoll Launch Power", "10x", new ConfigDescription("Ragdoll knockback power when Launch Mode is enabled",
-                new AcceptableValueList<string>(LaunchModePowerList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Ragdoll Launch Power", IsAdvanced = false, Order = 5 }));
+                new AcceptableValueList<string>(LaunchModePowerList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Ragdoll Launch Power", IsAdvanced = false, Order = 9 }));
 
             TurboFireRateEnabled = Config.Bind(miscCat, "Turbo Fire Rate", false, new ConfigDescription("Multiplies your weapon full-auto and semi-auto fire rate (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Turbo Fire Rate", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Turbo Fire Rate", IsAdvanced = false, Order = 8 }));
 
             TurboFireRateMultiplier = Config.Bind(miscCat, "Fire Rate Multiplier", "2x", new ConfigDescription("Fire rate multiplier when Turbo Fire Rate is enabled",
-                new AcceptableValueList<string>(TurboFireRateMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Multiplier", IsAdvanced = false, Order = 3 }));
+                new AcceptableValueList<string>(TurboFireRateMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Multiplier", IsAdvanced = false, Order = 7 }));
 
             MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height so you can clear obstacles and rooftops (pairs well with No Falling Damage)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Moon Jump", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Moon Jump", IsAdvanced = false, Order = 6 }));
 
             MoonJumpMultiplier = Config.Bind(miscCat, "Moon Jump Multiplier", "2x", new ConfigDescription("Jump height multiplier when Moon Jump is enabled",
-                new AcceptableValueList<string>(MoonJumpMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Moon Jump Multiplier", IsAdvanced = false, Order = 1 }));
+                new AcceptableValueList<string>(MoonJumpMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Moon Jump Multiplier", IsAdvanced = false, Order = 5 }));
+
+            PaintballMode = Config.Bind(miscCat, "Paintball Mode", false, new ConfigDescription("All gunfire and explosive grenade blasts/shrapnel leave bright multi-colored GoldenEye-style paint splats on walls, objects, and enemies",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Paintball Mode", IsAdvanced = false, Order = 4 }));
+
+            ConfettiHeadshots = Config.Bind(miscCat, "Confetti Headshots", false, new ConfigDescription("Headshot kills burst upward into colorful fluttering confetti and play a spatial party horn heard up to 200m away",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Confetti Headshots", IsAdvanced = false, Order = 3 }));
+
+            PartyHornIgnoreOcclusion = Config.Bind(miscCat, "Party Horn Ignores Occlusion", true, new ConfigDescription("Allows distant Confetti Headshot party horns (up to 200m) to remain audible without wall or terrain muffling",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Party Horn Ignores Occlusion", IsAdvanced = false, Order = 2 }));
+
+            KickedInTheNutsMode = Config.Bind(miscCat, "Kicked in the Nuts Mode", false, new ConfigDescription("Pitch-shifts all AI dialogue lines (Scavs, PMCs, Raiders, Rogues, and Bosses) so everyone sounds hilariously squeaky",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Kicked in the Nuts Mode", IsAdvanced = false, Order = 1 }));
 
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
@@ -405,6 +421,7 @@ namespace RDPrint.DadGamerMode
             new ReloadExternalMagOnPuttedToRigPatch().Enable();
             new ReloadExternalMagSwitchToIdlingPatch().Enable();
             new PlayerThrowGrenadePatch().Enable();
+            new DiscardResultRaiseEventsPatch().Enable();
             new DoContusionPatch().Enable();
             new DoStunPatch().Enable();
             new EffectsUpdateRadialBlurPatch().Enable();
@@ -439,6 +456,11 @@ namespace RDPrint.DadGamerMode
             new TurboFireRatePatch().Enable();
             new TurboSingleFireRatePatch().Enable();
             new LaunchModePlayerOnDeadPatch().Enable();
+            new PaintballAddEffectEmitPatch().Enable();
+            new PaintballPlayerApplyShotPatch().Enable();
+            new ConfettiHeadshotPatch().Enable();
+            new SqueakyVoiceSpeechPatch().Enable();
+            new SqueakyVoiceBetterSourceReleasePatch().Enable();
             new InstantUpdatePatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionPatch().Enable();
             new RDPrint.DadGamerMode.Patches.InstantConstructionInitPatch().Enable();
@@ -474,6 +496,7 @@ namespace RDPrint.DadGamerMode
                 PauseComponent.Enable(__instance);
                 PredatorVisionComponent.Enable(__instance);
                 ArcadeComponent.Enable(__instance);
+                PartyAndPaintComponent.Enable(__instance);
                 LootingTweaksHelpers.ApplyContainerOpenDelay();
                 RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             }

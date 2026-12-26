@@ -6,14 +6,18 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>RDPrint.DadGamerMode</AssemblyName>
     <RootNamespace>RDPrint.DadGamerMode</RootNamespace>
-    <Version>5.0.10</Version>
-    <AssemblyVersion>5.0.10.0</AssemblyVersion>
-    <FileVersion>5.0.10.0</FileVersion>
+    <Version>5.0.11</Version>
+    <AssemblyVersion>5.0.11.0</AssemblyVersion>
+    <FileVersion>5.0.11.0</FileVersion>
     <Product>RDPrint.DadGamerMode</Product>
     <Company>RDPrint</Company>
     <Description>GodMode and QoL difficulty options for SPT 5.0</Description>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\party_horn.wav" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
