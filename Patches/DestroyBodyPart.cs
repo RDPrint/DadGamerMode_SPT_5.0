@@ -148,7 +148,8 @@ namespace RDPrint.DadGamerMode.Patches
                 return;
             }
 
-            if (bodyPartState.IsDestroyed)
+            bool wasDestroyed = bodyPartState.IsDestroyed;
+            if (wasDestroyed)
             {
                 controller.FullRestoreBodyPart(part);
             }
@@ -170,9 +171,18 @@ namespace RDPrint.DadGamerMode.Patches
             }
 
             targetHp = Mathf.Clamp(targetHp, 1f, health.Maximum);
+            if (wasDestroyed && health.Current > targetHp)
+            {
+                health.Current = 0f;
+            }
+
             if (health.Current < targetHp)
             {
-                health.Current = targetHp;
+                controller.ChangeHealth(part, targetHp - health.Current, default(EFT.Ballistics.DamageInfo));
+                if (health.Current < targetHp)
+                {
+                    health.Current = targetHp;
+                }
             }
         }
     }

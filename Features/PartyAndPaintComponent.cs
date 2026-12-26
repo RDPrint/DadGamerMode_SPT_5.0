@@ -39,6 +39,11 @@ namespace RDPrint.DadGamerMode.Features
             public Mesh DynamicMesh;
             public Transform AttachedParent;
             public bool HadParent;
+            public Vector3 LocalPos;
+            public Quaternion LocalRot;
+            public Vector3 LastTargetPos;
+            public Quaternion LastTargetRot;
+            public Vector3 LastTargetScale;
         }
 
         private static PartyAndPaintComponent _instance;
@@ -50,6 +55,9 @@ namespace RDPrint.DadGamerMode.Features
         }
 
         private Transform _poolRoot;
+        private Shader _paintShader;
+        private bool _paintInitialized;
+        private bool _confettiInitialized;
         private Mesh _quadMesh;
         private Texture2D[] _bulletTextures;
         private Texture2D[] _blastTextures;
@@ -91,7 +99,6 @@ namespace RDPrint.DadGamerMode.Features
         private void Awake()
         {
             _instance = this;
-            InitializePools();
         }
 
         private void OnDestroy()
@@ -100,6 +107,9 @@ namespace RDPrint.DadGamerMode.Features
             {
                 _instance = null;
             }
+
+            _paintInitialized = false;
+            _confettiInitialized = false;
 
             DestroySplatPool(ref _bulletSplats);
             DestroySplatPool(ref _grenadeSplats);
@@ -155,10 +165,19 @@ namespace RDPrint.DadGamerMode.Features
 
             for (int i = 0; i < pool.Length; i++)
             {
-                if (pool[i]?.DynamicMesh != null)
+                if (pool[i] != null)
                 {
-                    Destroy(pool[i].DynamicMesh);
-                    pool[i].DynamicMesh = null;
+                    if (pool[i].DynamicMesh != null)
+                    {
+                        Destroy(pool[i].DynamicMesh);
+                        pool[i].DynamicMesh = null;
+                    }
+
+                    if (pool[i].Go != null)
+                    {
+                        Destroy(pool[i].Go);
+                        pool[i].Go = null;
+                    }
                 }
             }
             pool = null;
@@ -203,9 +222,9 @@ namespace RDPrint.DadGamerMode.Features
             mats = null;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            if (_bulletSplats == null || _poolRoot == null)
+            if (!_paintInitialized || _bulletSplats == null || _poolRoot == null)
             {
                 return;
             }
@@ -218,29 +237,58 @@ namespace RDPrint.DadGamerMode.Features
                     continue;
                 }
 
-                if (entry.AttachedParent == null || !entry.AttachedParent.gameObject.activeInHierarchy)
+                Transform target = entry.AttachedParent;
+                if (target == null || !target.gameObject.activeInHierarchy)
                 {
                     entry.HadParent = false;
                     entry.AttachedParent = null;
                     entry.Go.SetActive(false);
-                    entry.Go.transform.SetParent(_poolRoot, false);
+                    continue;
                 }
+
+                Vector3 curPos = target.position;
+                Quaternion curRot = target.rotation;
+                Vector3 curScale = target.lossyScale;
+                if (curPos == entry.LastTargetPos && curRot == entry.LastTargetRot && curScale == entry.LastTargetScale)
+                {
+                    continue;
+                }
+
+                entry.LastTargetPos = curPos;
+                entry.LastTargetRot = curRot;
+                entry.LastTargetScale = curScale;
+                entry.Go.transform.SetPositionAndRotation(target.TransformPoint(entry.LocalPos), curRot * entry.LocalRot);
             }
         }
 
-        private void InitializePools()
+        private void EnsurePoolRootAndShader()
         {
-            GameObject rootGo = new GameObject("DadGamer_PartyPaintPool");
-            _poolRoot = rootGo.transform;
-            _poolRoot.SetParent(transform, false);
+            if (_poolRoot == null)
+            {
+                GameObject rootGo = new GameObject("DadGamer_PartyPaintPool");
+                _poolRoot = rootGo.transform;
+                _poolRoot.SetParent(transform, false);
+            }
+
+            if (_paintShader == null)
+            {
+                _paintShader = Shader.Find("Sprites/Default")
+                    ?? Shader.Find("Unlit/Transparent")
+                    ?? Shader.Find("Legacy Shaders/Particles/Alpha Blended");
+            }
+        }
+
+        private void EnsurePaintInitialized()
+        {
+            if (_paintInitialized)
+            {
+                return;
+            }
+
+            EnsurePoolRootAndShader();
 
             _quadMesh = BuildQuadMesh();
-            _confettiTexture = BuildConfettiTexture();
             _dropletTexture = BuildDropletTexture();
-
-            Shader shader = Shader.Find("Sprites/Default")
-                ?? Shader.Find("Unlit/Transparent")
-                ?? Shader.Find("Legacy Shaders/Particles/Alpha Blended");
 
             _bulletTextures = new Texture2D[BulletVariantCount];
             _bulletMaterials = new Material[BulletVariantCount, PaintPalette.Length];
@@ -251,7 +299,7 @@ namespace RDPrint.DadGamerMode.Features
                 _bulletTextures[v] = tex;
                 for (int c = 0; c < PaintPalette.Length; c++)
                 {
-                    Material mat = new Material(shader);
+                    Material mat = new Material(_paintShader);
                     mat.mainTexture = tex;
                     mat.color = PaintPalette[c];
                     _bulletMaterials[v, c] = mat;
@@ -266,18 +314,14 @@ namespace RDPrint.DadGamerMode.Features
                 _blastTextures[v] = tex;
                 for (int c = 0; c < PaintPalette.Length; c++)
                 {
-                    Material mat = new Material(shader);
+                    Material mat = new Material(_paintShader);
                     mat.mainTexture = tex;
                     mat.color = PaintPalette[c];
                     _blastMaterials[v, c] = mat;
                 }
             }
 
-            _confettiMaterial = new Material(shader);
-            _confettiMaterial.mainTexture = _confettiTexture;
-            _confettiMaterial.color = Color.white;
-
-            _dropletMaterial = new Material(shader);
+            _dropletMaterial = new Material(_paintShader);
             _dropletMaterial.mainTexture = _dropletTexture;
             _dropletMaterial.color = Color.white;
 
@@ -285,6 +329,23 @@ namespace RDPrint.DadGamerMode.Features
             _grenadeSplats = AllocateSplatPool(MaxGrenadeSplats, "GrenadePaintSplat");
 
             _dropletSystem = CreateDropletParticleSystem();
+            _paintInitialized = true;
+        }
+
+        private void EnsureConfettiInitialized()
+        {
+            if (_confettiInitialized)
+            {
+                return;
+            }
+
+            EnsurePoolRootAndShader();
+
+            _confettiTexture = BuildConfettiTexture();
+            _confettiMaterial = new Material(_paintShader);
+            _confettiMaterial.mainTexture = _confettiTexture;
+            _confettiMaterial.color = Color.white;
+
             _confettiPoppers = new ParticleSystem[MaxConfettiPoppers];
             for (int i = 0; i < MaxConfettiPoppers; i++)
             {
@@ -299,6 +360,28 @@ namespace RDPrint.DadGamerMode.Features
             _fallbackAudioSource.minDistance = 5f;
             _fallbackAudioSource.maxDistance = HornMaxDistance;
             _fallbackAudioSource.playOnAwake = false;
+
+            _confettiInitialized = true;
+        }
+
+        private static void AttachEntryToTarget(SplatEntry entry, Transform attachTo, Vector3 worldPos, Quaternion worldRot)
+        {
+            if (attachTo != null)
+            {
+                entry.AttachedParent = attachTo;
+                entry.HadParent = true;
+                entry.LocalPos = attachTo.InverseTransformPoint(worldPos);
+                Quaternion targetRot = attachTo.rotation;
+                entry.LocalRot = Quaternion.Inverse(targetRot) * worldRot;
+                entry.LastTargetPos = attachTo.position;
+                entry.LastTargetRot = targetRot;
+                entry.LastTargetScale = attachTo.lossyScale;
+            }
+            else
+            {
+                entry.AttachedParent = null;
+                entry.HadParent = false;
+            }
         }
 
         private SplatEntry[] AllocateSplatPool(int count, string namePrefix)
@@ -364,6 +447,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private void SpawnGrenadePaintClusterInternal(Vector3 position, Vector3 normal)
         {
+            EnsurePaintInitialized();
             int layerMask = ~LayerMask.GetMask("Ignore Raycast", "Player", "HitCollider", "TransparentCollider");
             Vector3 groundCenter = position;
             Vector3 groundNormal = normal.sqrMagnitude > 0.001f ? normal.normalized : Vector3.up;
@@ -491,6 +575,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private void SpawnBulletSplatInternal(Vector3 position, Vector3 normal, Transform attachTo, bool isEnemyBody)
         {
+            EnsurePaintInitialized();
             if (_bulletSplats == null || _poolRoot == null)
             {
                 return;
@@ -534,6 +619,11 @@ namespace RDPrint.DadGamerMode.Features
             float aspectH = baseSize * UnityEngine.Random.Range(0.88f, 1.15f);
 
             Transform goTransform = entry.Go.transform;
+            if (goTransform.parent != _poolRoot)
+            {
+                goTransform.SetParent(_poolRoot, false);
+            }
+
             if (isEnemyBody)
             {
                 if (entry.Filter != null)
@@ -541,56 +631,23 @@ namespace RDPrint.DadGamerMode.Features
                     entry.Filter.sharedMesh = _quadMesh;
                 }
 
-                if (attachTo != null)
-                {
-                    goTransform.SetParent(attachTo, false);
-                    goTransform.position = worldPos;
-                    goTransform.rotation = worldRot;
-
-                    Vector3 parentLossy = attachTo.lossyScale;
-                    goTransform.localScale = new Vector3(
-                        aspectW / Mathf.Max(0.05f, Mathf.Abs(parentLossy.x)),
-                        aspectH / Mathf.Max(0.05f, Mathf.Abs(parentLossy.y)),
-                        1f);
-
-                    entry.AttachedParent = attachTo;
-                    entry.HadParent = true;
-                }
-                else
-                {
-                    goTransform.SetParent(_poolRoot, false);
-                    goTransform.position = worldPos;
-                    goTransform.rotation = worldRot;
-                    goTransform.localScale = new Vector3(aspectW, aspectH, 1f);
-
-                    entry.AttachedParent = null;
-                    entry.HadParent = false;
-                }
+                goTransform.SetPositionAndRotation(worldPos, worldRot);
+                goTransform.localScale = new Vector3(aspectW, aspectH, 1f);
+                AttachEntryToTarget(entry, attachTo, worldPos, worldRot);
             }
             else
             {
-                goTransform.SetParent(_poolRoot, false);
                 goTransform.localScale = Vector3.one;
-                goTransform.position = worldPos;
-                goTransform.rotation = worldRot;
-
-                if (attachTo != null)
-                {
-                    goTransform.SetParent(attachTo, true);
-                    entry.AttachedParent = attachTo;
-                    entry.HadParent = true;
-                }
-                else
-                {
-                    entry.AttachedParent = null;
-                    entry.HadParent = false;
-                }
+                goTransform.SetPositionAndRotation(worldPos, worldRot);
 
                 if (!TryPopulateClippedMesh(entry, goTransform, position, safeNormal, worldRot, aspectW, aspectH, offset, 5, 0.08f, 0.18f, 0.04f))
                 {
+                    AttachEntryToTarget(entry, null, worldPos, worldRot);
                     entry.Go.SetActive(false);
                     return;
                 }
+
+                AttachEntryToTarget(entry, attachTo, worldPos, worldRot);
             }
 
             entry.Renderer.sharedMaterial = _bulletMaterials[variantIdx, colorIdx];
@@ -800,6 +857,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private void TriggerConfettiHeadshotInternal(Vector3 headPosition)
         {
+            EnsureConfettiInitialized();
             if (_confettiPoppers != null && _confettiPoppers.Length > 0)
             {
                 ParticleSystem popper = _confettiPoppers[_nextPopperIndex];

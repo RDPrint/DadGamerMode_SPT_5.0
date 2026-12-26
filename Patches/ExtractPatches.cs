@@ -106,7 +106,7 @@ namespace RDPrint.DadGamerMode.Patches
                     ? Math.Max(0f, game.GameTimer.EscapeTimeSeconds())
                     : game.GameTimer.SessionSeconds();
                 gameUi.TimerPanel.SetTime(
-                    DateTime.UtcNow.ToIl2Cpp(),
+                    DateTimeExtensions.UtcNow,
                     mainPlayer.Side,
                     seconds,
                     points,

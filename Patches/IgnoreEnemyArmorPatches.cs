@@ -42,7 +42,7 @@ namespace RDPrint.DadGamerMode.Patches
                     damageInfo.BlockedBy = null;
                     damageInfo.DeflectedBy = null;
                     damageInfo.DidArmorDamage = 0f;
-                    __result = null;
+                    __result = new List<ArmorComponent>();
                     return false;
                 }
             }

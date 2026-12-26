@@ -153,13 +153,29 @@ namespace RDPrint.DadGamerMode.Features
 
         private static IEffectsController GetEffectsController()
         {
+            if (!CameraManager.Exist)
+            {
+                return null;
+            }
+
             ICameraManager camMgr = CameraManager.Instance;
-            return camMgr?.EffectsController;
+            if (camMgr == null)
+            {
+                return null;
+            }
+
+            IEffectsController effects = camMgr.EffectsController;
+            if (effects == null || effects.TryCast<UnityEngine.Object>() == null)
+            {
+                return null;
+            }
+
+            return effects;
         }
 
         private static void SetThermalEnabled(IThermalVision tv, bool enabled)
         {
-            if (tv == null)
+            if (tv == null || tv.TryCast<UnityEngine.Object>() == null)
             {
                 return;
             }
@@ -170,7 +186,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private static void SetNightVisionEnabled(BSG.CameraEffects.INightVision nv, bool enabled)
         {
-            if (nv == null)
+            if (nv == null || nv.TryCast<UnityEngine.Object>() == null)
             {
                 return;
             }
@@ -184,7 +200,7 @@ namespace RDPrint.DadGamerMode.Features
             SetNightVisionEnabled(effects.NightVision, false);
 
             IThermalVision tv = effects.ThermalVision;
-            if (tv == null)
+            if (tv == null || tv.TryCast<UnityEngine.Object>() == null)
             {
                 return;
             }
@@ -219,7 +235,7 @@ namespace RDPrint.DadGamerMode.Features
             SetThermalEnabled(effects.ThermalVision, false);
 
             BSG.CameraEffects.INightVision nv = effects.NightVision;
-            if (nv == null)
+            if (nv == null || nv.TryCast<UnityEngine.Object>() == null)
             {
                 return;
             }
@@ -313,9 +329,16 @@ namespace RDPrint.DadGamerMode.Features
         private void OnDestroy()
         {
             dadGamerPlugin.PredatorModeEnabled.SettingChanged -= OnPredatorSettingChanged;
-            if (CurrentMode != PredatorVisionMode.Normal)
+            try
             {
-                ApplyMode(PredatorVisionMode.Normal, showToast: false, restoreGearVision: false);
+                if (CurrentMode != PredatorVisionMode.Normal && CameraManager.Exist)
+                {
+                    ApplyMode(PredatorVisionMode.Normal, showToast: false, restoreGearVision: false);
+                }
+            }
+            catch
+            {
+                // Ignore teardown race when camera effects are already destroyed during raid exit.
             }
             CurrentMode = PredatorVisionMode.Normal;
         }

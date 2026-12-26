@@ -216,7 +216,7 @@ namespace RDPrint.DadGamerMode.Features
                 ActiveHealthController.Effect effectObj = effect.TryCast<ActiveHealthController.Effect>();
                 if (IsRemovableCODEffect(effectObj))
                 {
-                    RemoveEffectCleanly(effectObj);
+                    // Defer removal to Update() so we do not re-enter Effect.NextState() mid-transition
                     _needsEffectCleanup = true;
                 }
             }
@@ -284,7 +284,11 @@ namespace RDPrint.DadGamerMode.Features
                         HealthValue currentHealth = bodyPartState.Health;
                         if (currentHealth != null && !currentHealth.AtMaximum && !bodyPartState.IsDestroyed)
                         {
-                            currentHealth.Current = Mathf.Min(currentHealth.Current + healRate, currentHealth.Maximum);
+                            float delta = Mathf.Min(healRate, currentHealth.Maximum - currentHealth.Current);
+                            if (delta > 0f)
+                            {
+                                healthController.ChangeHealth(limb, delta, default(DamageInfo));
+                            }
                         }
                     }
                 }

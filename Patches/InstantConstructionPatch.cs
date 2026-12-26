@@ -1,10 +1,8 @@
 ﻿using System.Reflection;
-using System.Threading.Tasks;
 using RDPrint.DadGamerMode;
 using EFT.Hideout;
 using HarmonyLib;
 using Il2CppSystem.Threading;
-using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 
 namespace RDPrint.DadGamerMode.Patches
@@ -30,7 +28,8 @@ namespace RDPrint.DadGamerMode.Patches
                     }
 
                     waitingTime = 0f;
-                    __result = InstantCompleteConstruction(__instance).ToIl2Cpp();
+                    CompleteAreaStage(__instance);
+                    __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
                     return false;
                 }
             }
@@ -40,19 +39,6 @@ namespace RDPrint.DadGamerMode.Patches
             }
 
             return true;
-        }
-
-        private static async Task InstantCompleteConstruction(AreaData __instance)
-        {
-            try
-            {
-                await Task.Yield();
-                CompleteAreaStage(__instance);
-            }
-            catch (System.Exception ex)
-            {
-                dadGamerPlugin.Logger?.LogError(ex);
-            }
         }
 
         internal static void CompleteAreaStage(AreaData areaData)

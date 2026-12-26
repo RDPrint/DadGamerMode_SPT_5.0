@@ -18,6 +18,7 @@ namespace RDPrint.DadGamerMode.Features
         private Player player;
         private ActiveHealthController _subscribedController;
         private Action<float, IHealthEffect> _energyChangedHandler;
+        private bool _isRestoring;
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
@@ -60,9 +61,25 @@ namespace RDPrint.DadGamerMode.Features
 
         private void ActiveHealthController_EnergyChangedEvent(float value, IHealthEffect effect)
         {
-            if (dadGamerPlugin.MaxEnergyToggle.Value && player != null && player.ActiveHealthController != null)
+            if (_isRestoring || !dadGamerPlugin.MaxEnergyToggle.Value || player == null)
             {
-                player.ActiveHealthController.ChangeEnergy(player.ActiveHealthController.Energy.Maximum);
+                return;
+            }
+
+            ActiveHealthController hc = player.ActiveHealthController;
+            if (hc == null || hc.Energy.Current >= hc.Energy.Maximum)
+            {
+                return;
+            }
+
+            try
+            {
+                _isRestoring = true;
+                hc.ChangeEnergy(hc.Energy.Maximum);
+            }
+            finally
+            {
+                _isRestoring = false;
             }
         }
 

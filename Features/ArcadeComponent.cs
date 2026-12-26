@@ -25,8 +25,16 @@ namespace RDPrint.DadGamerMode.Features
         private bool _hasCapturedDepenFlag;
         private bool _origResolveDepenBug = true;
 
-        private readonly Dictionary<int, Vector3> _origEnemyScales = new Dictionary<int, Vector3>();
-        private readonly Dictionary<int, Vector3> _origHeadScales = new Dictionary<int, Vector3>();
+        private struct SavedScale
+        {
+            public Transform Tf;
+            public Vector3 OrigScale;
+        }
+
+        private readonly Dictionary<int, SavedScale> _origEnemyScales = new Dictionary<int, SavedScale>();
+        private readonly Dictionary<int, SavedScale> _origHeadScales = new Dictionary<int, SavedScale>();
+        private bool _hadTinyEnemiesActive;
+        private bool _hadBigHeadActive;
 
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
@@ -43,6 +51,8 @@ namespace RDPrint.DadGamerMode.Features
         {
             _origEnemyScales.Clear();
             _origHeadScales.Clear();
+            _hadTinyEnemiesActive = false;
+            _hadBigHeadActive = false;
             _localPlayerInstanceId = 0;
         }
 
@@ -156,6 +166,31 @@ namespace RDPrint.DadGamerMode.Features
             bool bigHead = dadGamerPlugin.BigHeadMode.Value;
             float headMult = GetBigHeadMultiplier();
 
+            if (tinyEnemies)
+            {
+                _hadTinyEnemiesActive = true;
+            }
+            else if (_hadTinyEnemiesActive)
+            {
+                _hadTinyEnemiesActive = false;
+                RestoreSavedScales(_origEnemyScales);
+            }
+
+            if (bigHead)
+            {
+                _hadBigHeadActive = true;
+            }
+            else if (_hadBigHeadActive)
+            {
+                _hadBigHeadActive = false;
+                RestoreSavedScales(_origHeadScales);
+            }
+
+            if (!tinyEnemies && !bigHead)
+            {
+                return;
+            }
+
             for (int i = 0; i < players.Count; i++)
             {
                 Player enemy = players[i];
@@ -166,12 +201,13 @@ namespace RDPrint.DadGamerMode.Features
 
                 Transform enemyTf = enemy.Transform.Original;
                 int enemyId = enemyTf.GetInstanceID();
-                if (!_origEnemyScales.TryGetValue(enemyId, out Vector3 origBodyScale))
+                if (!_origEnemyScales.TryGetValue(enemyId, out SavedScale bodySaved) || bodySaved.Tf == null)
                 {
-                    origBodyScale = enemyTf.localScale;
-                    _origEnemyScales[enemyId] = origBodyScale;
+                    bodySaved = new SavedScale { Tf = enemyTf, OrigScale = enemyTf.localScale };
+                    _origEnemyScales[enemyId] = bodySaved;
                 }
 
+                Vector3 origBodyScale = bodySaved.OrigScale;
                 Vector3 targetBodyScale = tinyEnemies ? (origBodyScale * enemyScaleFactor) : origBodyScale;
                 if ((enemyTf.localScale - targetBodyScale).sqrMagnitude > 0.000001f)
                 {
@@ -183,12 +219,13 @@ namespace RDPrint.DadGamerMode.Features
                 if (headTf != null)
                 {
                     int headId = headTf.GetInstanceID();
-                    if (!_origHeadScales.TryGetValue(headId, out Vector3 origHeadScale))
+                    if (!_origHeadScales.TryGetValue(headId, out SavedScale headSaved) || headSaved.Tf == null)
                     {
-                        origHeadScale = headTf.localScale;
-                        _origHeadScales[headId] = origHeadScale;
+                        headSaved = new SavedScale { Tf = headTf, OrigScale = headTf.localScale };
+                        _origHeadScales[headId] = headSaved;
                     }
 
+                    Vector3 origHeadScale = headSaved.OrigScale;
                     Vector3 targetHeadScale = bigHead ? (origHeadScale * headMult) : origHeadScale;
                     if ((headTf.localScale - targetHeadScale).sqrMagnitude > 0.000001f)
                     {
@@ -212,12 +249,13 @@ namespace RDPrint.DadGamerMode.Features
                             }
 
                             int colId = colTf.GetInstanceID();
-                            if (!_origHeadScales.TryGetValue(colId, out Vector3 origColScale))
+                            if (!_origHeadScales.TryGetValue(colId, out SavedScale colSaved) || colSaved.Tf == null)
                             {
-                                origColScale = colTf.localScale;
-                                _origHeadScales[colId] = origColScale;
+                                colSaved = new SavedScale { Tf = colTf, OrigScale = colTf.localScale };
+                                _origHeadScales[colId] = colSaved;
                             }
 
+                            Vector3 origColScale = colSaved.OrigScale;
                             Vector3 targetColScale = bigHead ? (origColScale * headMult) : origColScale;
                             if ((colTf.localScale - targetColScale).sqrMagnitude > 0.000001f)
                             {
@@ -265,21 +303,42 @@ namespace RDPrint.DadGamerMode.Features
             return 1f;
         }
 
+        private static void RestoreSavedScales(Dictionary<int, SavedScale> map)
+        {
+            foreach (SavedScale item in map.Values)
+            {
+                if (item.Tf != null && (item.Tf.localScale - item.OrigScale).sqrMagnitude > 0.000001f)
+                {
+                    item.Tf.localScale = item.OrigScale;
+                }
+            }
+        }
+
         private void OnDestroy()
         {
-            if (_cachedCamera != null && _hasCapturedNearClip)
+            try
             {
-                _cachedCamera.nearClipPlane = _origNearClip;
-            }
+                if (_cachedCamera != null && _hasCapturedNearClip)
+                {
+                    _cachedCamera.nearClipPlane = _origNearClip;
+                }
 
-            if (_cachedScc != null && _hasCapturedDepenFlag)
-            {
-                _cachedScc._resolveHuunityDepenetrationBug = _origResolveDepenBug;
-            }
+                if (_cachedScc != null && _hasCapturedDepenFlag)
+                {
+                    _cachedScc._resolveHuunityDepenetrationBug = _origResolveDepenBug;
+                }
 
-            if (_gameWorld != null && _gameWorld.MainPlayer != null && _localPlayerInstanceId != 0)
+                if (_gameWorld != null && _gameWorld.MainPlayer != null && _localPlayerInstanceId != 0)
+                {
+                    _gameWorld.MainPlayer.Transform.Original.localScale = _origLocalPlayerScale;
+                }
+
+                RestoreSavedScales(_origEnemyScales);
+                RestoreSavedScales(_origHeadScales);
+            }
+            catch
             {
-                _gameWorld.MainPlayer.Transform.Original.localScale = _origLocalPlayerScale;
+                // Ignore destroyed object teardown race during raid exit.
             }
 
             _origEnemyScales.Clear();

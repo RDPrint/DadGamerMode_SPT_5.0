@@ -18,6 +18,7 @@ namespace RDPrint.DadGamerMode.Features
         private Player player;
         private ActiveHealthController _subscribedController;
         private Action<float, IHealthEffect> _hydrationChangedHandler;
+        private bool _isRestoring;
         private static ManualLogSource Logger => dadGamerPlugin.Logger;
 
         private void Start()
@@ -60,9 +61,25 @@ namespace RDPrint.DadGamerMode.Features
 
         private void ActiveHealthController_HydrationChangedEvent(float value, IHealthEffect effect)
         {
-            if (dadGamerPlugin.MaxHydrationToggle.Value && player != null && player.ActiveHealthController != null)
+            if (_isRestoring || !dadGamerPlugin.MaxHydrationToggle.Value || player == null)
             {
-                player.ActiveHealthController.ChangeHydration(player.ActiveHealthController.Hydration.Maximum);
+                return;
+            }
+
+            ActiveHealthController hc = player.ActiveHealthController;
+            if (hc == null || hc.Hydration.Current >= hc.Hydration.Maximum)
+            {
+                return;
+            }
+
+            try
+            {
+                _isRestoring = true;
+                hc.ChangeHydration(hc.Hydration.Maximum);
+            }
+            finally
+            {
+                _isRestoring = false;
             }
         }
 

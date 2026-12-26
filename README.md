@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.10** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.12** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -77,14 +77,24 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.11.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.12.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.11**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.12**.
 
 ---
 
 ## Changelog
+
+### v5.0.12 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Mod Compatibility & Stability**:
+  - Improved compatibility with third-party ballistics, armor, metabolism, audio, and health/HUD mods across **Damage ignores enemy armour**, **COD Regen**, **Second Chance Mode**, **Infinite Energy / Hydration**, **Kicked in the Nuts Mode**, and the **F12** settings menu.
+  - **Instant Construction** in the Hideout now completes directly on the main game thread for cleaner stability.
+- **Paintball, Visual & QoL Fixes**:
+  - **Paintball Mode & Confetti Headshots** now load their textures and particle pools on demand (eliminating unnecessary startup/Hideout memory and load work when turned off) and track moving enemies/doors without attaching extra objects onto pooled character models.
+  - Fixed breakable props occasionally triggering grenade paint splatters, preserved flickering/broken lamp spark effects, and added grenade paint splatters to 40mm underbarrel grenade launcher blasts.
+  - **Second Chance Mode** (`1 HP` and `50% HP` presets) now restores the exact chosen HP amount even if Head or Thorax was already blacked out, and syncs health updates immediately to the HUD.
+  - Turning **Tiny Enemies** or **Big Head Mode** off mid-raid (or leaving a raid) now cleanly resets all modified bot models, **Predator Mode** handles raid-exit cleanup more safely, and **Pause** ignores hotkeys while typing in menu search boxes and applies **Mute Audio When Paused** live while paused.
 
 ### v5.0.11 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **New Features — Classic Cheat Modes (`11. Misc`)**:

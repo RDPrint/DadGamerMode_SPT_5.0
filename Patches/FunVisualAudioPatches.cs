@@ -35,10 +35,13 @@ namespace RDPrint.DadGamerMode.Patches
                     return true;
                 }
 
+                string effectName = effect?.Name ?? string.Empty;
+
                 if (isGrenade)
                 {
-                    string effectName = effect?.Name ?? string.Empty;
-                    if (effectName.IndexOf("smoke", StringComparison.OrdinalIgnoreCase) < 0
+                    // SmallPhysicsObject.StartPartciles emits break particles via EmitGrenade with volume = 0f; real explosions pass volume > 0f.
+                    if (volume > 0f
+                        && effectName.IndexOf("smoke", StringComparison.OrdinalIgnoreCase) < 0
                         && effectName.IndexOf("stun", StringComparison.OrdinalIgnoreCase) < 0
                         && effectName.IndexOf("flash", StringComparison.OrdinalIgnoreCase) < 0
                         && effectName.IndexOf("zarya", StringComparison.OrdinalIgnoreCase) < 0)
@@ -49,13 +52,24 @@ namespace RDPrint.DadGamerMode.Patches
                     return true;
                 }
 
-                if (hitCollider != null && hitCollider.GetComponentInParent<Player>() != null)
+                // Non-collider string effects (e.g. LampController sparks, SniperImitator, or GrenadeCartridge.BlowUp "Grenade_indoor")
+                if (hitCollider == null)
+                {
+                    if (effectName.IndexOf("grenade", StringComparison.OrdinalIgnoreCase) >= 0
+                        || effectName.IndexOf("explosion", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        PartyAndPaintComponent.SpawnGrenadePaintCluster(position, normal);
+                    }
+
+                    return true;
+                }
+
+                if (hitCollider.GetComponentInParent<Player>() != null)
                 {
                     return true;
                 }
 
-                Transform attachTo = hitCollider != null ? hitCollider.transform : null;
-                PartyAndPaintComponent.SpawnPaintSplat(position, normal, attachTo, false);
+                PartyAndPaintComponent.SpawnPaintSplat(position, normal, hitCollider.transform, false);
 
                 if (effect != null)
                 {
@@ -190,7 +204,7 @@ namespace RDPrint.DadGamerMode.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(BetterSource), nameof(BetterSource.Release));
+            return AccessTools.Method(typeof(BetterSource), nameof(BetterSource.Release), Type.EmptyTypes);
         }
 
         [PatchPostfix]
