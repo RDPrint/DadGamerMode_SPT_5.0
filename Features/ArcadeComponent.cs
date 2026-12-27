@@ -40,7 +40,7 @@ namespace RDPrint.DadGamerMode.Features
 
         internal static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<ArcadeComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<ArcadeComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<ArcadeComponent>();
                 Logger?.LogDebug("DadGamerMode: ArcadeComponent enabled");

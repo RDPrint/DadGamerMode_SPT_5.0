@@ -71,7 +71,7 @@ namespace RDPrint.DadGamerMode.Features
 
         public static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<MagReloadSpeed>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<MagReloadSpeed>() == null)
             {
                 gameWorld.gameObject.AddComponent<MagReloadSpeed>();
             }

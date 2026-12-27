@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.14")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.15")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -111,7 +111,7 @@ namespace RDPrint.DadGamerMode
         private static readonly string[] LaunchModePowerList = new string[] { "2x", "5x", "10x", "20x" };
         public static ConfigEntry<bool> TurboFireRateEnabled { get; set; }
         public static ConfigEntry<string> TurboFireRateMultiplier { get; set; }
-        private static readonly string[] TurboFireRateMultiplierList = new string[] { "2x", "3x", "5x" };
+        private static readonly string[] TurboFireRateMultiplierList = new string[] { "2x", "3x", "5x", "10x" };
         public static ConfigEntry<bool> MoonJumpEnabled { get; set; }
         public static ConfigEntry<string> MoonJumpMultiplier { get; set; }
         private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
@@ -121,6 +121,12 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> KickedInTheNutsMode { get; set; }
 
         internal static ManualLogSource Logger { get; set; }
+
+        internal static bool IsRaid(GameWorld gameWorld)
+        {
+            return gameWorld != null && (Comfort.Common.Singleton<IBotGame>.Instantiated
+                || (gameWorld.TryCast<HideoutGameWorld>() == null && gameWorld.TryCast<NarrateGameWorld>() == null));
+        }
 
         public override void Load()
         {
@@ -144,7 +150,10 @@ namespace RDPrint.DadGamerMode
             const string miscCat = "11. Misc";
 
             Godmode = Config.Bind("1. Health", "Godmode", false, new ConfigDescription("Makes you invincible to all damage except fall damage",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 11 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 12 }));
+
+            NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("Removes all falling damage and prevents fall fractures/stuns",
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "No Falling Damage", IsAdvanced = false, Order = 11 }));
 
             Keep1Health = Config.Bind("1. Health", "Keep 1 Health", false, new ConfigDescription("Prevents selected body parts from dropping below 1 HP",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Keep 1 Health", IsAdvanced = false, Order = 10 }));
@@ -253,9 +262,6 @@ namespace RDPrint.DadGamerMode
 
             MovementSpeedMultiplier = Config.Bind(survivalCat, "Movement Speed Multiplier", "2x", new ConfigDescription("Speed preset when Player Movement Speed is enabled",
                 new AcceptableValueList<string>(MovementSpeedMultiplierList), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "  • Movement Speed Multiplier", IsAdvanced = false, Order = 8 }));
-
-            NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("Removes all falling damage",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Falling Damage", IsAdvanced = false, Order = 7 }));
 
             MaxStaminaToggle = Config.Bind("3. QOL", "Infinite Stamina", false, new ConfigDescription("Stamina and oxygen never drain",
                 null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Stamina", IsAdvanced = false, Order = 6 }));

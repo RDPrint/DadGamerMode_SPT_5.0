@@ -77,7 +77,7 @@ namespace RDPrint.DadGamerMode.Features
 
         internal static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<NoFallingDamageComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<NoFallingDamageComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<NoFallingDamageComponent>();
             }

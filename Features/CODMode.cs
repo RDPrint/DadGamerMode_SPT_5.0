@@ -48,7 +48,7 @@ namespace RDPrint.DadGamerMode.Features
 
         internal static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<CODModeComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<CODModeComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<CODModeComponent>();
                 Logger?.LogDebug("DadGamerMode: CODModeComponent enabled");

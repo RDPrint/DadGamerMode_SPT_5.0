@@ -40,7 +40,7 @@ namespace RDPrint.DadGamerMode.Features
 
         internal static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<PredatorVisionComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<PredatorVisionComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<PredatorVisionComponent>();
                 Logger?.LogDebug("DadGamerMode: PredatorVisionComponent enabled");

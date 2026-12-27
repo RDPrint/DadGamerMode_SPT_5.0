@@ -96,7 +96,7 @@ namespace RDPrint.DadGamerMode.Features
 
         public static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<HydrationComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<HydrationComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<HydrationComponent>();
                 Logger?.LogDebug("DadGamerMode: Setting Max Hydration");

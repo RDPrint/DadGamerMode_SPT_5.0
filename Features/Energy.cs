@@ -96,7 +96,7 @@ namespace RDPrint.DadGamerMode.Features
 
         public static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<EnergyComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<EnergyComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<EnergyComponent>();
                 Logger?.LogDebug("DadGamerMode: Setting Energy Component");

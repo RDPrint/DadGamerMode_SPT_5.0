@@ -70,6 +70,10 @@ namespace RDPrint.DadGamerMode.Patches
         internal static float GetTurboFireRateMultiplier()
         {
             string mult = dadGamerPlugin.TurboFireRateMultiplier.Value;
+            if (string.Equals(mult, "10x", StringComparison.OrdinalIgnoreCase))
+            {
+                return 10f;
+            }
             if (string.Equals(mult, "5x", StringComparison.OrdinalIgnoreCase))
             {
                 return 5f;

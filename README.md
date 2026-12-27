@@ -10,10 +10,11 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.14** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.15** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
+  - **No Falling Damage**: Removes fall damage and prevents fall fractures/stuns (leaves EFT's weight-based safe fall height untouched when disabled).
   - **Keep 1 Health** (`Protected Body Parts`: `All` / `Head And Thorax`): Prevents selected body parts from dropping below 1 HP.
   - **Ignore Headshot Damage**: Negates incoming headshot damage.
   - **Custom Headshot Damage** / **Headshot Damage Taken %** / **All-Body Damage Taken %**: Scale incoming damage percentages independently.
@@ -41,7 +42,6 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Enemy Stormtrooper Aim** & **Enemy Aim Accuracy** (`25%`, `50%`, `75%`, `100%`): Reduces aim accuracy for all AI enemies including raid bosses, changeable live mid-raid.
 - **5. Movement & Survival**
   - **Player Movement Speed** (`Movement Speed Multiplier`: `2x`, `3x`, `4x`, `5x`): Multiplies horizontal walking and sprinting speed live mid-raid.
-  - **No Falling Damage**: Removes fall damage (and leaves EFT's weight-based safe fall height untouched when disabled).
   - **Infinite Stamina / Energy / Hydration**: Prevents stamina, oxygen, energy, and hydration drain.
   - **Item Weight %**: Scale total carried equipment weight (set before entering raid).
   - **No Concussion / Blur / Tunnel Vision**: Disables grenade concussion, ear-ringing, flashbang stun, screen blur, and tunnel vision effects.
@@ -69,7 +69,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Predator Mode** (`Vision Cycle Hotkey`, default **`H`**, plus `Show Vision Mode Name Popup`): Cycles full-screen thermal and night vision views (`Normal → White Hot → Black Hot → Fusion → Rainbow → Green NVG → White-Phosphor NVG`) without needing goggles, and resets to Normal on raid exit.
   - **Odd Job Mode** (`20%–50%` height slider) & **Tiny Enemies** (`20%–50%` height slider): Proportionally shrinks your player (plus gear/weapons, with speed compensation) or enemies.
   - **Big Head Mode (Enemies Only)** (`2x`, `3x`, `5x`): Enlarges enemy heads, helmets, and head hitboxes without affecting the player.
-  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`), and **Moon Jump** (`2x–5x`).
+  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`, `10x`), and **Moon Jump** (`2x–5x`).
   - **Paintball Mode**: All gunfire and explosive grenade blasts/shrapnel leave multi-colored, surface-clipped paint splatters (with wall drips, enemy armor/limb splats, and stretched paint droplets).
   - **Confetti Headshots** (with **Party Horn Ignores Occlusion**): Any headshot kill bursts upward into fluttering confetti and plays a 3D party horn heard up to 200m away.
   - **Kicked in the Nuts Mode**: Pitch-shifts all AI dialogue across Scavs, PMCs, Raiders, Rogues, and Bosses.
@@ -78,14 +78,18 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.14.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.15.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.14**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.15**.
 
 ---
 
 ## Changelog
+
+### v5.0.15 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Menu & Misc Updates**: Moved **No Falling Damage** directly under **Godmode** in **1. Health & Damage** (existing `.cfg` settings carry over automatically), and added a `10x` option to **Fire Rate Multiplier** under **Turbo Fire Rate** (`11. Misc`).
+- **Unofficial FIKA Joining-Client / Headless Support**: Updated raid detection so client-side raid components initialize on FIKA joining clients (`ClientNetworkGameWorld`) while keeping **Pause** solo/host-only (see release notes for which features work vs. remain host/SPT-solo only).
 
 ### v5.0.14 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Unlock Maps (`11. Misc`)**: Added an **Unlock maps** dropdown (`All Maps` or individual maps) and **Apply Map Unlock** button to clear `Route Unknown` and unlock maps immediately, persisting across raids and game restarts.
@@ -120,7 +124,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **Player Movement Speed** (`2x`, `3x`, `4x`, `5x`): Multiplies horizontal walk/sprint speed live mid-raid.
   - **Odd Job Mode** (`20%–50%` slider) & **Tiny Enemies** (`20%–50%` slider): Proportionally shrinks you (including gear/weapons, with speed compensation) or enemies.
   - **Big Head Mode (Enemies Only)** (`2x`, `3x`, `5x`): Enlarges enemy heads, helmets, and head hitboxes without affecting the player.
-  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`), and **Moon Jump** (`2x–5x`).
+  - **Launch Mode (Super Ragdoll)** (`2x–20x`), **Turbo Fire Rate** (`2x`, `3x`, `5x`, `10x`), and **Moon Jump** (`2x–5x`).
 - **New Feature — Damage ignores enemy armour (`4. Combat & AI`)**: All shots and explosions from you bypass enemy armor, helmets, face shields, and ballistic plates, dealing full flesh damage directly without degrading enemy armor durability.
 - **New Feature — Second Chance Mode (`2. COD Regen`)**: Saves you once per raid from a fatal hit (gunshots, grenades, claymores, landmines, or first boundary sniper hit) by restoring Head/Thorax HP (`1 HP`, `50% HP`, or `100% HP`), optionally clearing negative debuffs, granting a 1.5s grace window against multi-hit blasts, and showing a brief popup. Resets automatically at the start of every raid.
 - **Pause, Menu & Fixes**: Added **Pause Banner Position** (`Top`, `Center`, `Bottom`) and +50% larger Pause banner; increased F12 section header size with underlined headings; fixed Odd Job jump judder and scaled crouch-to-stand clearance; fixed Second Chance clearing debuffs applied by the saving hit; fixed toggling **Use any extraction point** mid-raid preserving remaining raid time; and added stability guards across Raid, Auto Reload, and Hideout patches.

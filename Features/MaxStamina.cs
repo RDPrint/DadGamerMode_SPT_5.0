@@ -64,7 +64,7 @@ namespace RDPrint.DadGamerMode.Features
 
         public static void Enable(GameWorld gameWorld)
         {
-            if (Singleton<IBotGame>.Instantiated && gameWorld != null && gameWorld.gameObject.GetComponent<MaxStaminaComponent>() == null)
+            if (dadGamerPlugin.IsRaid(gameWorld) && gameWorld.gameObject.GetComponent<MaxStaminaComponent>() == null)
             {
                 gameWorld.gameObject.AddComponent<MaxStaminaComponent>();
                 Logger?.LogDebug("DadGamerMode: Setting Max Stamina");
