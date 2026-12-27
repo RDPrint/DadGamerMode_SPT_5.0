@@ -10,7 +10,7 @@ This is an updated community port of **SPT Dad Gamer Mode** for **Single Player 
 
 ## Features (Configuration Manager)
 
-Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.15** to configure:
+Open the BepInEx Configuration Manager in-game (**F12** by default) and look for **RDPrint-DadGamerMode 5.0.16** to configure:
 
 - **1. Health & Damage**
   - **Godmode**: Invincible to all damage except fall damage.
@@ -21,6 +21,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
   - **No Equipment Durability Loss**: Prevents equipped armor, ballistic plates, helmets, and visors from taking durability damage when hit.
   - **Faster Med & Surgery** (`Med & Surgery Speed`: `2x Faster`, `5x Faster`, `10x Faster`, `Instant`): Speeds up medkits, bandages, splints, stims, and CMS/Surv12 surgery kits.
   - **Faster Eating & Drinking**: Speeds up food and drink animations and consumption (5x faster).
+  - **Health Pool Mode** (`Health Pool Headshot Damage %`: `100%–500%`): Prevents instant death when Head or Thorax hits `0 HP`; overflow damage spreads across remaining limbs until all body parts reach `0 HP`, with optional headshot multiplier scaling.
 - **2. COD Regen**
   - **Enable COD Mode**: Automatically regenerates body part HP over time after avoiding damage for **Heal Delay (Seconds)**.
   - **Keep Bleeds & Fractures**: Toggle whether bleeding and fractures still apply while COD Mode is active.
@@ -78,14 +79,17 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 
 ## Installation
 
-1. Download `DadGamerMode-v5.0.15.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
+1. Download `DadGamerMode-v5.0.16.zip` from the [Releases](https://github.com/RDPrint/DadGamerMode_SPT_5.0/releases) page.
 2. Extract the archive into your SPT root directory (e.g., `D:\SPT\`) so that the plugin files are placed at:
    `BepInEx\plugins\RDPrint.DadGamerMode\RDPrint.DadGamerMode.dll`
-3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.15**.
+3. Launch the game and open the Configuration Manager (**F12** by default) to configure **RDPrint-DadGamerMode 5.0.16**.
 
 ---
 
 ## Changelog
+
+### v5.0.16 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Health Pool Mode (`1. Health & Damage`)**: Added **Health Pool Mode** and **Health Pool Headshot Damage %** (`100%–500%`). Prevents instant death when Head or Thorax reaches `0 HP`; overflow damage spreads across your remaining limbs and you only die once all body parts reach `0 HP`.
 
 ### v5.0.15 (SPT 5.0 / EFT `1.3.5.1.48982`)
 - **Predator Mode Fix (`11. Misc`)**: Fixed **Predator Mode** thermal and night vision presets failing to activate in SPT 5.0 since `v5.0.12` (caused by an incorrect `UnityEngine.Object` cast check on EFT's `ThermalVisionController` / `NightVisionController`).

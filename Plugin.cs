@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.15")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.16")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -30,6 +30,8 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<string> MedSurgerySpeed { get; set; }
         private static readonly string[] MedSurgerySpeedList = new string[] { "2x Faster", "5x Faster", "10x Faster", "Instant" };
         public static ConfigEntry<bool> FasterEatingDrinking { get; set; }
+        public static ConfigEntry<bool> HealthPoolMode { get; set; }
+        public static ConfigEntry<int> HealthPoolHeadshotDamagePercent { get; set; }
         public static ConfigEntry<bool> NoFallingDamage { get; set; }
         public static ConfigEntry<int> CustomHeadDamageModeVal { get; set; }
         public static ConfigEntry<int> CustomDamageModeVal { get; set; }
@@ -150,40 +152,46 @@ namespace RDPrint.DadGamerMode
             const string miscCat = "11. Misc";
 
             Godmode = Config.Bind("1. Health", "Godmode", false, new ConfigDescription("Makes you invincible to all damage except fall damage",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 12 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 14 }));
 
             NoFallingDamage = Config.Bind("3. QOL", "No Falling Damage", false, new ConfigDescription("Removes all falling damage and prevents fall fractures/stuns",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "No Falling Damage", IsAdvanced = false, Order = 11 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "No Falling Damage", IsAdvanced = false, Order = 13 }));
 
             Keep1Health = Config.Bind("1. Health", "Keep 1 Health", false, new ConfigDescription("Prevents selected body parts from dropping below 1 HP",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Keep 1 Health", IsAdvanced = false, Order = 10 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Keep 1 Health", IsAdvanced = false, Order = 12 }));
 
             Keep1HealthSelection = Config.Bind("1. Health", "Keep 1 Health Selection", "All", new ConfigDescription("Select which body parts Keep 1 Health protects",
-                new AcceptableValueList<string>(Keep1HealthSelectionList), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Protected Body Parts", IsAdvanced = false, Order = 9 }));
+                new AcceptableValueList<string>(Keep1HealthSelectionList), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Protected Body Parts", IsAdvanced = false, Order = 11 }));
 
             IgnoreHeadShotDamage = Config.Bind("1. Health", "Ignore Headshot Damage", false, new ConfigDescription("Ignore incoming headshot damage",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Ignore Headshot Damage", IsAdvanced = false, Order = 8 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Ignore Headshot Damage", IsAdvanced = false, Order = 10 }));
 
             PercentageHeadShotDamageOnly = Config.Bind("1. Health", "Percentage Headshot Damage", false, new ConfigDescription("Scale headshot damage separately (overrides All-Body Damage Taken %)",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Custom Headshot Damage", IsAdvanced = false, Order = 7 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Custom Headshot Damage", IsAdvanced = false, Order = 9 }));
 
             CustomHeadDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (Only Head)", 100, new ConfigDescription("Headshot damage percentage when Custom Headshot Damage is enabled (0% = no damage, 100% = normal)",
-                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Headshot Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 6 }));
+                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Headshot Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 8 }));
 
             CustomDamageModeVal = Config.Bind("1. Health", "% Damage Received Value (All Body)", 100, new ConfigDescription("Incoming damage percentage across all body parts (0% = no damage, 100% = normal)",
-                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "All-Body Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 5 }));
+                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = healthCat, DispName = "All-Body Damage Taken %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 7 }));
 
             NoEquipmentDurabilityLoss = Config.Bind(healthCat, "No Equipment Durability Loss", false, new ConfigDescription("Prevents equipped armor, ballistic plates, helmets, and visors from taking durability damage when hit",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "No Equipment Durability Loss", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "No Equipment Durability Loss", IsAdvanced = false, Order = 6 }));
 
             FasterMedSurgery = Config.Bind(healthCat, "Faster Med & Surgery", false, new ConfigDescription("Speed up medkits, bandages, splints, stimulators, and CMS/Surv12 surgery kits (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Med & Surgery", IsAdvanced = false, Order = 3 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Med & Surgery", IsAdvanced = false, Order = 5 }));
 
             MedSurgerySpeed = Config.Bind(healthCat, "Med & Surgery Speed", "2x Faster", new ConfigDescription("Speed preset when Faster Med & Surgery is enabled",
-                new AcceptableValueList<string>(MedSurgerySpeedList), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Med & Surgery Speed", IsAdvanced = false, Order = 2 }));
+                new AcceptableValueList<string>(MedSurgerySpeedList), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Med & Surgery Speed", IsAdvanced = false, Order = 4 }));
 
             FasterEatingDrinking = Config.Bind(healthCat, "Faster Eating & Drinking", false, new ConfigDescription("Speed up food and drink animations and consumption (5x faster, changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Eating & Drinking", IsAdvanced = false, Order = 1 }));
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Faster Eating & Drinking", IsAdvanced = false, Order = 3 }));
+
+            HealthPoolMode = Config.Bind(healthCat, "Health Pool Mode", false, new ConfigDescription("Total Health Pool mode: prevents instant death when Head or Thorax hits 0 HP; overflow damage spreads across remaining limbs and you only die when all body parts reach 0 HP",
+                null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Health Pool Mode", IsAdvanced = false, Order = 2 }));
+
+            HealthPoolHeadshotDamagePercent = Config.Bind(healthCat, "Health Pool Headshot Damage %", 100, new ConfigDescription("Incoming headshot damage multiplier while Health Pool Mode is active (100% = normal, up to 500% so headshots hit your total HP pool harder without instant-killing you)",
+                new AcceptableValueRange<int>(100, 500), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Health Pool Headshot Damage %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 1 }));
 
             CODModeToggle = Config.Bind("2. COD", "CODMode", false, new ConfigDescription("Gradually regenerates lost health over time after avoiding damage",
                 null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 11 }));

@@ -223,6 +223,7 @@ namespace RDPrint.DadGamerMode.Patches
                     }
 
                     if ((bodyPart == EBodyPart.Head || bodyPart == EBodyPart.Chest)
+                        && !(dadGamerPlugin.HealthPoolMode.Value && HealthHelpers.HasAnyLivingBodyPart(__instance))
                         && SecondChanceHelpers.TryHandleLethalPrevent(__instance))
                     {
                         return false;
@@ -271,6 +272,11 @@ namespace RDPrint.DadGamerMode.Patches
                     return false;
                 }
 
+                if (dadGamerPlugin.HealthPoolMode.Value && HealthHelpers.HasAnyLivingBodyPart(__instance))
+                {
+                    return false;
+                }
+
                 if (SecondChanceHelpers.TryHandleLethalPrevent(__instance))
                 {
                     return false;
@@ -304,6 +310,11 @@ namespace RDPrint.DadGamerMode.Patches
                 }
 
                 if (dadGamerPlugin.Godmode.Value || dadGamerPlugin.Keep1Health.Value)
+                {
+                    return false;
+                }
+
+                if (dadGamerPlugin.HealthPoolMode.Value && HealthHelpers.HasAnyLivingBodyPart(__instance))
                 {
                     return false;
                 }

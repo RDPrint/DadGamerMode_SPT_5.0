@@ -14,6 +14,36 @@ namespace RDPrint.DadGamerMode.Patches
     {
         internal const float MinProtectedHealth = 1f;
 
+        private static readonly EBodyPart[] AllLimbParts = new[]
+        {
+            EBodyPart.Head,
+            EBodyPart.Chest,
+            EBodyPart.Stomach,
+            EBodyPart.LeftArm,
+            EBodyPart.RightArm,
+            EBodyPart.LeftLeg,
+            EBodyPart.RightLeg
+        };
+
+        internal static bool HasAnyLivingBodyPart(ActiveHealthController controller)
+        {
+            if (controller == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < AllLimbParts.Length; i++)
+            {
+                ValueStruct hp = controller.GetBodyPartHealth(AllLimbParts[i], false);
+                if (hp.Current > 0.01f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         internal static bool IsLocalPlayer(ActiveHealthController controller)
         {
             if (controller == null)
@@ -98,6 +128,11 @@ namespace RDPrint.DadGamerMode.Patches
                     else if (dadGamerPlugin.CustomDamageModeVal.Value != 100)
                     {
                         damage = damage * ((float)dadGamerPlugin.CustomDamageModeVal.Value / 100f);
+                    }
+
+                    if (dadGamerPlugin.HealthPoolMode.Value && bodyPart == EBodyPart.Head && dadGamerPlugin.HealthPoolHeadshotDamagePercent.Value != 100)
+                    {
+                        damage *= dadGamerPlugin.HealthPoolHeadshotDamagePercent.Value / 100f;
                     }
 
                     if (dadGamerPlugin.Keep1Health.Value && HealthHelpers.IsKeep1HealthProtected(bodyPart))
