@@ -88,6 +88,7 @@ Open the BepInEx Configuration Manager in-game (**F12** by default) and look for
 ## Changelog
 
 ### v5.0.15 (SPT 5.0 / EFT `1.3.5.1.48982`)
+- **Predator Mode Fix (`11. Misc`)**: Fixed **Predator Mode** thermal and night vision presets failing to activate in SPT 5.0 since `v5.0.12` (caused by an incorrect `UnityEngine.Object` cast check on EFT's `ThermalVisionController` / `NightVisionController`).
 - **Menu & Misc Updates**: Moved **No Falling Damage** directly under **Godmode** in **1. Health & Damage** (existing `.cfg` settings carry over automatically), and added a `10x` option to **Fire Rate Multiplier** under **Turbo Fire Rate** (`11. Misc`).
 - **Unofficial FIKA Joining-Client / Headless Support**: Updated raid detection so client-side raid components initialize on FIKA joining clients (`ClientNetworkGameWorld`) while keeping **Pause** solo/host-only (see release notes for which features work vs. remain host/SPT-solo only).
 

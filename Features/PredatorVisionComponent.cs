@@ -165,17 +165,12 @@ namespace RDPrint.DadGamerMode.Features
             }
 
             IEffectsController effects = camMgr.EffectsController;
-            if (effects == null || effects.TryCast<UnityEngine.Object>() == null)
-            {
-                return null;
-            }
-
             return effects;
         }
 
         private static void SetThermalEnabled(IThermalVision tv, bool enabled)
         {
-            if (tv == null || tv.TryCast<UnityEngine.Object>() == null)
+            if (tv == null)
             {
                 return;
             }
@@ -186,7 +181,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private static void SetNightVisionEnabled(BSG.CameraEffects.INightVision nv, bool enabled)
         {
-            if (nv == null || nv.TryCast<UnityEngine.Object>() == null)
+            if (nv == null)
             {
                 return;
             }
@@ -200,7 +195,7 @@ namespace RDPrint.DadGamerMode.Features
             SetNightVisionEnabled(effects.NightVision, false);
 
             IThermalVision tv = effects.ThermalVision;
-            if (tv == null || tv.TryCast<UnityEngine.Object>() == null)
+            if (tv == null)
             {
                 return;
             }
@@ -235,7 +230,7 @@ namespace RDPrint.DadGamerMode.Features
             SetThermalEnabled(effects.ThermalVision, false);
 
             BSG.CameraEffects.INightVision nv = effects.NightVision;
-            if (nv == null || nv.TryCast<UnityEngine.Object>() == null)
+            if (nv == null)
             {
                 return;
             }
