@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.19")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.20")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -72,6 +72,23 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> PlayerMovementSpeedEnabled { get; set; }
         public static ConfigEntry<string> MovementSpeedMultiplier { get; set; }
         private static readonly string[] MovementSpeedMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
+        public static ConfigEntry<string> SkillXpGainMultiplier { get; set; }
+        private static readonly string[] SkillXpGainMultiplierList = new string[] { "1x", "2x", "5x", "10x", "20x", "50x" };
+        public static ConfigEntry<string> PhysicalSkillSelection { get; set; }
+        public static ConfigEntry<string> PhysicalSkillLevelInput { get; set; }
+        public static ConfigEntry<string> CombatSkillSelection { get; set; }
+        public static ConfigEntry<string> CombatSkillLevelInput { get; set; }
+        public static ConfigEntry<string> MentalSkillSelection { get; set; }
+        public static ConfigEntry<string> MentalSkillLevelInput { get; set; }
+        public static ConfigEntry<string> PracticalSkillSelection { get; set; }
+        public static ConfigEntry<string> PracticalSkillLevelInput { get; set; }
+        public static ConfigEntry<string> WeaponMasteryTypeSelection { get; set; }
+        public static ConfigEntry<string> WeaponMasteryLevelInput { get; set; }
+        public static ConfigEntry<string> TraderRepSelection { get; set; }
+        public static ConfigEntry<string> TraderRepInput { get; set; }
+        public static ConfigEntry<string> UnlockTraderSelection { get; set; }
+        public static ConfigEntry<bool> UnlockTraderApply { get; set; }
+        public static ConfigEntry<string> UnlockedTraderIds { get; set; }
         public static ConfigEntry<bool> StormtrooperAimEnabled { get; set; }
         public static ConfigEntry<string> StormtrooperAimAccuracy { get; set; }
         private static readonly string[] StormtrooperAimAccuracyList = new string[] { "25%", "50%", "75%", "100%" };
@@ -95,6 +112,7 @@ namespace RDPrint.DadGamerMode
         private static readonly string[] PauseBannerPositionList = new string[] { "Top", "Center", "Bottom" };
         public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
         public static ConfigEntry<bool> UnlockAnyDoor { get; set; }
+        public static ConfigEntry<bool> StoreAnyItemInAnyContainer { get; set; }
         public static ConfigEntry<string> UnlockMapsSelection { get; set; }
         public static ConfigEntry<bool> UnlockMapsApply { get; set; }
         public static ConfigEntry<string> UnlockedMapIds { get; set; }
@@ -163,6 +181,7 @@ namespace RDPrint.DadGamerMode
 
             PlayerMovementSpeedEnabled.Value = false;
             MaxStaminaToggle.Value = false;
+            SkillXpGainMultiplier.Value = "1x";
             MaxEnergyToggle.Value = false;
             MaxHydrationToggle.Value = false;
             totalWeightReductionPercentage.Value = 100;
@@ -185,6 +204,7 @@ namespace RDPrint.DadGamerMode
             UseAnyExtractionPoint.Value = false;
 
             UnlockAnyDoor.Value = false;
+            StoreAnyItemInAnyContainer.Value = false;
             PredatorModeEnabled.Value = false;
             OddJobMode.Value = false;
             TinyEnemies.Value = false;
@@ -211,12 +231,13 @@ namespace RDPrint.DadGamerMode
             const string gunplayCat = "3. Gunplay";
             const string combatCat = "4. Combat & AI";
             const string survivalCat = "5. Movement & Survival";
-            const string lootingCat = "6. Looting Tweaks";
-            const string hideoutCat = "7. Hideout";
-            const string timerCat = "8. Raid Timer";
-            const string pauseCat = "9. Pause";
-            const string extractCat = "10. Extract";
-            const string miscCat = "11. Misc";
+            const string playerCustomCat = "6. Player Customisation";
+            const string lootingCat = "7. Looting Tweaks";
+            const string hideoutCat = "8. Hideout";
+            const string timerCat = "9. Raid Timer";
+            const string pauseCat = "10. Pause";
+            const string extractCat = "11. Extract";
+            const string miscCat = "12. Misc";
 
             Godmode = Config.Bind("1. Health", "Godmode", false, new ConfigDescription("Makes you invincible to all damage except fall damage",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Godmode", IsAdvanced = false, Order = 14 }));
@@ -356,6 +377,122 @@ namespace RDPrint.DadGamerMode
             NoArmorPenalties = Config.Bind(survivalCat, "No Armor / Rig Speed & Turn Penalties", false, new ConfigDescription("Removes movement speed and mouse turn penalties from armor, rigs, and backpacks",
                 null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Armor / Rig Speed & Turn Penalties", IsAdvanced = false, Order = 1 }));
 
+            SkillXpGainMultiplier = Config.Bind(playerCustomCat, "Skill XP Gain Multiplier", "1x", new ConfigDescription("Multiplies in-raid character skill XP gain (1x = normal, up to 50x)",
+                new AcceptableValueList<string>(SkillXpGainMultiplierList), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Skill XP Gain Multiplier", IsAdvanced = false, Order = 15 }));
+
+            PhysicalSkillSelection = Config.Bind(playerCustomCat, "Physical Skill", "All Physical", new ConfigDescription("Choose a Physical skill (or All Physical) to set below",
+                new AcceptableValueList<string>(PlayerSkillHelpers.PhysicalOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Physical Skill", IsAdvanced = false, Order = 14 }));
+
+            PhysicalSkillLevelInput = Config.Bind(playerCustomCat, "Physical Skill Level", "20", new ConfigDescription("Enter a level (1-20) and click Apply",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Physical Level (1-20)",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 13,
+                    CustomDrawer = _ => DrawSkillApplyRow(PhysicalSkillLevelInput, () => PlayerSkillHelpers.ApplySkillCategory("All Physical", PlayerSkillHelpers.PhysicalSkillMap, PhysicalSkillSelection.Value, PhysicalSkillLevelInput.Value, PhysicalSkillLevelInput, PlayerSkillHelpers.SetPhysicalStatus), () => PlayerSkillHelpers.PhysicalStatus, () => PlayerSkillHelpers.PhysicalStatusTime)
+                }));
+
+            CombatSkillSelection = Config.Bind(playerCustomCat, "Combat Skill", "All Combat", new ConfigDescription("Choose a Combat skill (or All Combat) to set below",
+                new AcceptableValueList<string>(PlayerSkillHelpers.CombatOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Combat Skill", IsAdvanced = false, Order = 12 }));
+
+            CombatSkillLevelInput = Config.Bind(playerCustomCat, "Combat Skill Level", "20", new ConfigDescription("Enter a level (1-20) and click Apply",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Combat Level (1-20)",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 11,
+                    CustomDrawer = _ => DrawSkillApplyRow(CombatSkillLevelInput, () => PlayerSkillHelpers.ApplySkillCategory("All Combat", PlayerSkillHelpers.CombatSkillMap, CombatSkillSelection.Value, CombatSkillLevelInput.Value, CombatSkillLevelInput, PlayerSkillHelpers.SetCombatStatus), () => PlayerSkillHelpers.CombatStatus, () => PlayerSkillHelpers.CombatStatusTime)
+                }));
+
+            MentalSkillSelection = Config.Bind(playerCustomCat, "Mental Skill", "All Mental", new ConfigDescription("Choose a Mental skill (or All Mental) to set below",
+                new AcceptableValueList<string>(PlayerSkillHelpers.MentalOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Mental Skill", IsAdvanced = false, Order = 10 }));
+
+            MentalSkillLevelInput = Config.Bind(playerCustomCat, "Mental Skill Level", "20", new ConfigDescription("Enter a level (1-20) and click Apply",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Mental Level (1-20)",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 9,
+                    CustomDrawer = _ => DrawSkillApplyRow(MentalSkillLevelInput, () => PlayerSkillHelpers.ApplySkillCategory("All Mental", PlayerSkillHelpers.MentalSkillMap, MentalSkillSelection.Value, MentalSkillLevelInput.Value, MentalSkillLevelInput, PlayerSkillHelpers.SetMentalStatus), () => PlayerSkillHelpers.MentalStatus, () => PlayerSkillHelpers.MentalStatusTime)
+                }));
+
+            PracticalSkillSelection = Config.Bind(playerCustomCat, "Practical Skill", "All Practical", new ConfigDescription("Choose a Practical skill (or All Practical) to set below",
+                new AcceptableValueList<string>(PlayerSkillHelpers.PracticalOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Practical Skill", IsAdvanced = false, Order = 8 }));
+
+            PracticalSkillLevelInput = Config.Bind(playerCustomCat, "Practical Skill Level", "20", new ConfigDescription("Enter a level (1-20) and click Apply",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Practical Level (1-20)",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 7,
+                    CustomDrawer = _ => DrawSkillApplyRow(PracticalSkillLevelInput, () => PlayerSkillHelpers.ApplySkillCategory("All Practical", PlayerSkillHelpers.PracticalSkillMap, PracticalSkillSelection.Value, PracticalSkillLevelInput.Value, PracticalSkillLevelInput, PlayerSkillHelpers.SetPracticalStatus), () => PlayerSkillHelpers.PracticalStatus, () => PlayerSkillHelpers.PracticalStatusTime)
+                }));
+
+            WeaponMasteryTypeSelection = Config.Bind(playerCustomCat, "Weapon Mastery Type", "All Weapons", new ConfigDescription("Choose a weapon type (or All Weapons) to set mastery level below",
+                new AcceptableValueList<string>(PlayerSkillHelpers.WeaponTypeOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Weapon Mastery Type", IsAdvanced = false, Order = 6 }));
+
+            WeaponMasteryLevelInput = Config.Bind(playerCustomCat, "Weapon Mastery Level", "3", new ConfigDescription("Enter a mastery level (1-3) and click Apply",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Mastery Level (1-3)",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 5,
+                    CustomDrawer = _ => DrawSkillApplyRow(WeaponMasteryLevelInput, () => PlayerSkillHelpers.ApplyWeaponMastery(WeaponMasteryTypeSelection.Value, WeaponMasteryLevelInput.Value), () => PlayerSkillHelpers.MasteryStatus, () => PlayerSkillHelpers.MasteryStatusTime, 1)
+                }));
+
+            TraderRepSelection = Config.Bind(playerCustomCat, "Trader Reputation", "All Traders", new ConfigDescription("Choose a trader (or All Traders) to set standing/reputation below (client-side only; not persistent across server restarts)",
+                new AcceptableValueList<string>(PlayerSkillHelpers.TraderOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Trader Reputation", IsAdvanced = false, Order = 4 }));
+
+            TraderRepInput = Config.Bind(playerCustomCat, "Trader Rep Value", "1.0", new ConfigDescription("Enter a trader reputation value (-2.0 to 10.0) and click Apply (client-side only; not persistent across server restarts)",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Set Trader Rep",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 3,
+                    CustomDrawer = _ => DrawSkillApplyRow(TraderRepInput, () => PlayerSkillHelpers.ApplyTraderRep(TraderRepSelection.Value, TraderRepInput.Value), () => PlayerSkillHelpers.RepStatus, () => PlayerSkillHelpers.RepStatusTime, 6)
+                }));
+
+            UnlockTraderSelection = Config.Bind(playerCustomCat, "Unlock Trader", "All Traders", new ConfigDescription("Choose a locked trader (or All Traders) to unlock in the trader menu (client-side only; not permanently saved to the server profile, though auto-reapplied on profile load while installed)",
+                new AcceptableValueList<string>(PlayerSkillHelpers.TraderOptions), new ConfigurationManagerAttributes { Category = playerCustomCat, DispName = "Unlock Trader", IsAdvanced = false, Order = 2 }));
+
+            UnlockTraderApply = Config.Bind(playerCustomCat, "Apply Trader Unlock", false, new ConfigDescription("Click Apply to unlock the selected trader (client-side only; not persistent on the server profile)",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = playerCustomCat,
+                    DispName = "  • Apply Trader Unlock",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 1,
+                    CustomDrawer = _ =>
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Apply", GUILayout.MinWidth(90f), GUILayout.ExpandWidth(true)))
+                        {
+                            PlayerSkillHelpers.ApplyTraderUnlock(UnlockTraderSelection.Value);
+                        }
+                        if (!string.IsNullOrEmpty(PlayerSkillHelpers.UnlockTraderStatus) && Time.unscaledTime - PlayerSkillHelpers.UnlockTraderStatusTime < 4f)
+                        {
+                            GUILayout.Label(PlayerSkillHelpers.UnlockTraderStatus, GUILayout.ExpandWidth(false));
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                }));
+
+            UnlockedTraderIds = Config.Bind(playerCustomCat, "Unlocked Trader IDs", string.Empty, new ConfigDescription("Internal persisted list of trader IDs unlocked via Unlock Trader",
+                null, new ConfigurationManagerAttributes { Category = playerCustomCat, Browsable = false, IsAdvanced = true, Order = 0 }));
+
             FasterLootSearch = Config.Bind("3. QOL", "Faster Loot Search", false, new ConfigDescription("Speed up searching containers, rigs, pockets, and backpacks (changeable mid-raid)",
                 null, new ConfigurationManagerAttributes { Category = lootingCat, DispName = "Faster Loot Search", IsAdvanced = false, Order = 5 }));
 
@@ -408,7 +545,7 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
             UnlockMapsSelection = Config.Bind(miscCat, "Unlock maps", "All Maps", new ConfigDescription("Select an individual map (or All Maps) to clear 'Route Unknown' and unlock it, then click Apply below",
-                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 22 }));
+                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 24 }));
 
             UnlockMapsApply = Config.Bind(miscCat, "Apply Map Unlock", false, new ConfigDescription("Click Apply to unlock the map selected in 'Unlock maps' (persists across raids and restarts)",
                 null, new ConfigurationManagerAttributes
@@ -417,7 +554,7 @@ namespace RDPrint.DadGamerMode
                     DispName = "  • Apply Map Unlock",
                     IsAdvanced = false,
                     HideDefaultButton = true,
-                    Order = 21,
+                    Order = 23,
                     CustomDrawer = _ =>
                     {
                         GUILayout.BeginHorizontal();
@@ -434,10 +571,13 @@ namespace RDPrint.DadGamerMode
                 }));
 
             UnlockedMapIds = Config.Bind(miscCat, "Unlocked Map IDs", string.Empty, new ConfigDescription("Internal persisted list of map IDs unlocked via Unlock maps",
-                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 20 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 22 }));
 
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 20 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 21 }));
+
+            StoreAnyItemInAnyContainer = Config.Bind(miscCat, "Store any item in any container", false, new ConfigDescription("Removes item type restrictions on storage containers (secure containers, cases, rigs, backpacks, and pockets) so any item that physically fits can be stored",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Store any item in any container", IsAdvanced = false, Order = 20 }));
 
             PredatorModeEnabled = Config.Bind(miscCat, "Predator Mode", false, new ConfigDescription("Enable full-screen thermal and night vision cycling during raids without equipping goggles (resets to Normal on raid exit)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 19 }));
@@ -561,6 +701,8 @@ namespace RDPrint.DadGamerMode
             new UnlockAnyDoorPatch().Enable();
             new UnlockAnyKeycardDoorPatch().Enable();
             new UnlockAnyCardReaderPatch().Enable();
+            new StoreAnyItemInContainerPatch().Enable();
+            new SkillXpGainMultiplierPatch().Enable();
             new MapUnlockSetProfilePatch().Enable();
             new MapUnlockRebuildLocationViewsPatch().Enable();
             new PredatorCameraNightVisionPatch().Enable();
@@ -590,6 +732,32 @@ namespace RDPrint.DadGamerMode
             new RDPrint.DadGamerMode.Patches.PauseTimerPanelPatch().Enable();
 
             ConfigMenuStyleHelpers.TryEnable();
+        }
+
+        private static void DrawSkillApplyRow(
+            ConfigEntry<string> entry,
+            Action onApply,
+            Func<string> getStatus,
+            Func<float> getStatusTime,
+            int maxLength = 2)
+        {
+            GUILayout.BeginHorizontal();
+            string current = entry.Value ?? string.Empty;
+            string edited = GUILayout.TextField(current, maxLength, GUILayout.Width(50f));
+            if (!string.Equals(edited, current, StringComparison.Ordinal))
+            {
+                entry.Value = edited;
+            }
+            if (GUILayout.Button("Apply", GUILayout.MinWidth(70f), GUILayout.ExpandWidth(true)))
+            {
+                onApply?.Invoke();
+            }
+            string status = getStatus != null ? getStatus() : string.Empty;
+            if (!string.IsNullOrEmpty(status) && getStatusTime != null && Time.unscaledTime - getStatusTime() < 4f)
+            {
+                GUILayout.Label(status, GUILayout.ExpandWidth(false));
+            }
+            GUILayout.EndHorizontal();
         }
 
         internal class NewGamePatch : ModulePatch

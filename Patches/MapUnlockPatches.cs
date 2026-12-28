@@ -216,6 +216,7 @@ namespace RDPrint.DadGamerMode.Patches
                 }
 
                 MapUnlockHelpers.SyncPersistedUnlocks(value, __instance.LocationSettings);
+                PlayerSkillHelpers.SyncPersistedTraderUnlocks(value);
             }
             catch (Exception e)
             {
