@@ -27,6 +27,11 @@ namespace RDPrint.DadGamerMode.Patches
                         return false;
                     }
 
+                    if (IsAutoUpgradeStage(__instance))
+                    {
+                        return true;
+                    }
+
                     waitingTime = 0f;
                     CompleteAreaStage(__instance);
                     __result = Il2CppSystem.Threading.Tasks.Task.CompletedTask;
@@ -39,6 +44,17 @@ namespace RDPrint.DadGamerMode.Patches
             }
 
             return true;
+        }
+
+        internal static bool IsAutoUpgradeStage(AreaData areaData)
+        {
+            if (areaData == null)
+            {
+                return false;
+            }
+
+            return (areaData.NextStage != null && areaData.NextStage.AutoUpgrade)
+                || (areaData.CurrentStage != null && areaData.CurrentStage.AutoUpgrade);
         }
 
         internal static void CompleteAreaStage(AreaData areaData)
@@ -70,6 +86,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if (dadGamerPlugin.InstantConstructionEnabled.Value
                     && __instance != null
+                    && !InstantConstructionPatch.IsAutoUpgradeStage(__instance)
                     && __instance.CurrentStage != null
                     && __instance.CurrentStage.Waiting)
                 {
