@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.16")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.17")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -116,7 +116,7 @@ namespace RDPrint.DadGamerMode
         private static readonly string[] TurboFireRateMultiplierList = new string[] { "2x", "3x", "5x", "10x" };
         public static ConfigEntry<bool> MoonJumpEnabled { get; set; }
         public static ConfigEntry<string> MoonJumpMultiplier { get; set; }
-        private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
+        private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x", "10x", "15x", "20x" };
         public static ConfigEntry<bool> PaintballMode { get; set; }
         public static ConfigEntry<bool> ConfettiHeadshots { get; set; }
         public static ConfigEntry<bool> PartyHornIgnoreOcclusion { get; set; }
@@ -128,6 +128,73 @@ namespace RDPrint.DadGamerMode
         {
             return gameWorld != null && (Comfort.Common.Singleton<IBotGame>.Instantiated
                 || (gameWorld.TryCast<HideoutGameWorld>() == null && gameWorld.TryCast<NarrateGameWorld>() == null));
+        }
+
+        internal static void DisableAllMods()
+        {
+            Godmode.Value = false;
+            NoFallingDamage.Value = false;
+            Keep1Health.Value = false;
+            IgnoreHeadShotDamage.Value = false;
+            PercentageHeadShotDamageOnly.Value = false;
+            CustomHeadDamageModeVal.Value = 100;
+            CustomDamageModeVal.Value = 100;
+            NoEquipmentDurabilityLoss.Value = false;
+            FasterMedSurgery.Value = false;
+            FasterEatingDrinking.Value = false;
+            HealthPoolMode.Value = false;
+            HealthPoolHeadshotDamagePercent.Value = 100;
+
+            CODModeToggle.Value = false;
+            StaminaRegenRate.Value = "1x (Normal)";
+            SecondChanceMode.Value = false;
+
+            InfiniteAmmo.Value = false;
+            AutoReloadMagazines.Value = false;
+            UnlimitedGrenades.Value = false;
+            NoWeaponJams.Value = false;
+            WeaponRecoilReduction.Value = 0;
+            NoWeaponDurabilityLoss.Value = false;
+            ToggleReloadUnloadSpeed.Value = false;
+
+            IgnoreEnemyArmor.Value = false;
+            enemyDamageMultiplier.Value = 1f;
+            StormtrooperAimEnabled.Value = false;
+
+            PlayerMovementSpeedEnabled.Value = false;
+            MaxStaminaToggle.Value = false;
+            MaxEnergyToggle.Value = false;
+            MaxHydrationToggle.Value = false;
+            totalWeightReductionPercentage.Value = 100;
+            NoConcussionBlurTunnelVision.Value = false;
+            NoArmorPenalties.Value = false;
+
+            FasterLootSearch.Value = false;
+            FasterInteractionSpeed.Value = false;
+            UnlimitedKeyUses.Value = false;
+
+            InstantProductionEnabled.Value = false;
+            InstantConstructionEnabled.Value = false;
+
+            FreezeRaidTimer.Value = false;
+            SlowRaidTimerEnabled.Value = false;
+
+            PauseEnabled.Value = false;
+            AutoPauseOnFocusLoss.Value = false;
+
+            UseAnyExtractionPoint.Value = false;
+
+            UnlockAnyDoor.Value = false;
+            PredatorModeEnabled.Value = false;
+            OddJobMode.Value = false;
+            TinyEnemies.Value = false;
+            BigHeadMode.Value = false;
+            LaunchModeEnabled.Value = false;
+            TurboFireRateEnabled.Value = false;
+            MoonJumpEnabled.Value = false;
+            PaintballMode.Value = false;
+            ConfettiHeadshots.Value = false;
+            KickedInTheNutsMode.Value = false;
         }
 
         public override void Load()
@@ -190,8 +257,8 @@ namespace RDPrint.DadGamerMode
             HealthPoolMode = Config.Bind(healthCat, "Health Pool Mode", false, new ConfigDescription("Total Health Pool mode: prevents instant death when Head or Thorax hits 0 HP; overflow damage spreads across remaining limbs and you only die when all body parts reach 0 HP",
                 null, new ConfigurationManagerAttributes { Category = healthCat, DispName = "Health Pool Mode", IsAdvanced = false, Order = 2 }));
 
-            HealthPoolHeadshotDamagePercent = Config.Bind(healthCat, "Health Pool Headshot Damage %", 100, new ConfigDescription("Incoming headshot damage multiplier while Health Pool Mode is active (100% = normal, up to 500% so headshots hit your total HP pool harder without instant-killing you)",
-                new AcceptableValueRange<int>(100, 500), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Health Pool Headshot Damage %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 1 }));
+            HealthPoolHeadshotDamagePercent = Config.Bind(healthCat, "Health Pool Headshot Damage %", 100, new ConfigDescription("Player-only incoming headshot damage multiplier while Health Pool Mode is active (100 = 100% normal, up to 500 = 500% so headshots hit your total HP pool harder without instant-killing you)",
+                new AcceptableValueRange<int>(100, 500), new ConfigurationManagerAttributes { Category = healthCat, DispName = "  • Health Pool Headshot Damage %", IsAdvanced = false, ShowRangeAsPercent = false, Order = 1 }));
 
             CODModeToggle = Config.Bind("2. COD", "CODMode", false, new ConfigDescription("Gradually regenerates lost health over time after avoiding damage",
                 null, new ConfigurationManagerAttributes { Category = codCat, DispName = "Enable COD Mode", IsAdvanced = false, Order = 11 }));
@@ -411,7 +478,7 @@ namespace RDPrint.DadGamerMode
             TurboFireRateMultiplier = Config.Bind(miscCat, "Fire Rate Multiplier", "2x", new ConfigDescription("Fire rate multiplier when Turbo Fire Rate is enabled",
                 new AcceptableValueList<string>(TurboFireRateMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Multiplier", IsAdvanced = false, Order = 7 }));
 
-            MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height so you can clear obstacles and rooftops (pairs well with No Falling Damage)",
+            MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height with built-in low-gravity slow fall and fall damage protection",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Moon Jump", IsAdvanced = false, Order = 6 }));
 
             MoonJumpMultiplier = Config.Bind(miscCat, "Moon Jump Multiplier", "2x", new ConfigDescription("Jump height multiplier when Moon Jump is enabled",
@@ -501,6 +568,7 @@ namespace RDPrint.DadGamerMode
             new OddJobHeadBumpPatch().Enable();
             new OddJobCanStandAtPatch().Enable();
             new MoonJumpPatch().Enable();
+            new MoonJumpSlowFallPatch().Enable();
             new TurboFireRatePatch().Enable();
             new TurboSingleFireRatePatch().Enable();
             new LaunchModePlayerOnDeadPatch().Enable();

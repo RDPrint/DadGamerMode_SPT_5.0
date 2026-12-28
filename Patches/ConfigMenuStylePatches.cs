@@ -42,15 +42,20 @@ namespace RDPrint.DadGamerMode.Patches
         private static List<SavedGroupSettings> _savedGroups;
 
         private static FieldInfo _pluginInfoField;
+        private static FieldInfo _pluginHeightField;
         private static FieldInfo _categoriesField;
         private static FieldInfo _groupNameField;
         private static FieldInfo _groupSettingsField;
         private static PropertyInfo _searchStringProp;
         private static object _emptySettingsList;
         private static bool _supportsCollapse;
+        private static bool _heightDirty;
+        private static bool _lastWasSearching;
 
         private static GUIStyle _collapsedHeaderStyle;
         private static GUIStyle _expandedHeaderStyle;
+        private static GUIStyle _disableAllButtonStyle;
+        private static float _lastDisableAllTime = -10f;
 
         internal static void TryEnable()
         {
@@ -65,6 +70,7 @@ namespace RDPrint.DadGamerMode.Patches
 
                 Type pluginDataType = configMgrType.GetNestedType("PluginSettingsData", BindingFlags.Public | BindingFlags.NonPublic);
                 _pluginInfoField = pluginDataType != null ? AccessTools.Field(pluginDataType, "Info") : null;
+                _pluginHeightField = pluginDataType != null ? AccessTools.Field(pluginDataType, "Height") : null;
                 if (_pluginInfoField == null)
                 {
                     return;
@@ -158,6 +164,21 @@ namespace RDPrint.DadGamerMode.Patches
                     IsSearching = !string.IsNullOrEmpty(search);
                 }
 
+                if (IsSearching != _lastWasSearching)
+                {
+                    _lastWasSearching = IsSearching;
+                    _heightDirty = true;
+                }
+
+                if (_heightDirty && _pluginHeightField != null && plugin != null)
+                {
+                    _pluginHeightField.SetValue(plugin, 0);
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        _heightDirty = false;
+                    }
+                }
+
                 if (IsSearching)
                 {
                     return;
@@ -216,6 +237,7 @@ namespace RDPrint.DadGamerMode.Patches
                 {
                     _expandedCategories.Add(toggle);
                 }
+                _heightDirty = true;
             }
 
             // Keep cleanup only—calling GUILayout.Space after DrawSinglePlugin's EndVertical
@@ -285,6 +307,38 @@ namespace RDPrint.DadGamerMode.Patches
             style.active.textColor = hoverColor;
             return style;
         }
+
+        internal static void DrawDisableAllButton()
+        {
+            if (_disableAllButtonStyle == null)
+            {
+                _disableAllButtonStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    padding = new RectOffset(10, 10, 5, 5)
+                };
+                _disableAllButtonStyle.normal.textColor = new Color(1f, 0.72f, 0.72f, 1f);
+                _disableAllButtonStyle.hover.textColor = Color.white;
+                _disableAllButtonStyle.active.textColor = Color.white;
+            }
+
+            bool recentlyDisabled = Time.unscaledTime - _lastDisableAllTime < 2.5f;
+            string label = recentlyDisabled
+                ? "Disable All Dad Gamer Mode Mods  (Done!)"
+                : "Disable All Dad Gamer Mode Mods";
+
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button(label, _disableAllButtonStyle, GUILayout.MinWidth(260f)))
+            {
+                dadGamerPlugin.DisableAllMods();
+                _lastDisableAllTime = Time.unscaledTime;
+            }
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            GUILayout.Space(6f);
+        }
     }
 
     internal class DrawSinglePluginStylePatch : ModulePatch
@@ -322,6 +376,11 @@ namespace RDPrint.DadGamerMode.Patches
             if (!ConfigMenuStyleHelpers.IsDrawingOurPlugin)
             {
                 return true;
+            }
+
+            if (ConfigMenuStyleHelpers.CategoryIndex == 0)
+            {
+                ConfigMenuStyleHelpers.DrawDisableAllButton();
             }
 
             if (ConfigMenuStyleHelpers.CategoryIndex > 0)

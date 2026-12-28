@@ -47,6 +47,18 @@ namespace RDPrint.DadGamerMode.Patches
         internal static float GetMoonJumpMultiplier()
         {
             string mult = dadGamerPlugin.MoonJumpMultiplier.Value;
+            if (string.Equals(mult, "20x", StringComparison.OrdinalIgnoreCase))
+            {
+                return 50f;
+            }
+            if (string.Equals(mult, "15x", StringComparison.OrdinalIgnoreCase))
+            {
+                return 30f;
+            }
+            if (string.Equals(mult, "10x", StringComparison.OrdinalIgnoreCase))
+            {
+                return 10f;
+            }
             if (string.Equals(mult, "5x", StringComparison.OrdinalIgnoreCase))
             {
                 return 5f;
@@ -315,6 +327,76 @@ namespace RDPrint.DadGamerMode.Patches
             catch (Exception e)
             {
                 Logger.LogError(e);
+            }
+        }
+    }
+
+    internal class MoonJumpSlowFallPatch : ModulePatch
+    {
+        private const float SlowFallGravityScale = 0.25f;
+        private const float MaxSlowFallSpeed = 3.2f;
+
+        private struct GravityState
+        {
+            public float SlowFallDelta;
+            public float OrigX;
+            public float OrigZ;
+            public bool PreserveHorizontal;
+        }
+
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(MovementContext), nameof(MovementContext.ApplyGravity));
+        }
+
+        [PatchPrefix]
+        private static void Prefix(MovementContext __instance, ref Vector3 motion, ref float deltaTime, bool stickToGround, out GravityState __state)
+        {
+            __state = default;
+            try
+            {
+                if (!dadGamerPlugin.MoonJumpEnabled.Value
+                    || !stickToGround
+                    || __instance == null
+                    || __instance._player == null
+                    || !__instance._player.IsYourPlayer
+                    || __instance.IsGrounded)
+                {
+                    return;
+                }
+
+                __state.OrigX = motion.x;
+                __state.OrigZ = motion.z;
+                __state.PreserveHorizontal = true;
+
+                if (motion.y <= 0f)
+                {
+                    __state.SlowFallDelta = deltaTime;
+                    deltaTime *= SlowFallGravityScale;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+        }
+
+        [PatchPostfix]
+        private static void Postfix(ref Vector3 motion, GravityState __state)
+        {
+            if (__state.PreserveHorizontal)
+            {
+                motion.x = __state.OrigX;
+                motion.z = __state.OrigZ;
+            }
+
+            if (__state.SlowFallDelta > 0f)
+            {
+                float minMotionY = -MaxSlowFallSpeed * __state.SlowFallDelta;
+                if (motion.y < minMotionY)
+                {
+                    motion.y = minMotionY;
+                }
             }
         }
     }

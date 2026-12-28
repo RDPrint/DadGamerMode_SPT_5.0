@@ -21,6 +21,7 @@ namespace RDPrint.DadGamerMode.Features
         {
             ResolvePlayer();
             dadGamerPlugin.NoFallingDamage.SettingChanged += OnNoFallingDamageChanged;
+            dadGamerPlugin.MoonJumpEnabled.SettingChanged += OnNoFallingDamageChanged;
             Logger?.LogDebug("DadGamerMode: Setting No Falling Damage");
         }
 
@@ -46,7 +47,7 @@ namespace RDPrint.DadGamerMode.Features
 
         private void OnNoFallingDamageChanged(object sender, EventArgs e)
         {
-            if (!dadGamerPlugin.NoFallingDamage.Value && ResolvePlayer() && player.MovementContext != null)
+            if (!dadGamerPlugin.NoFallingDamage.Value && !dadGamerPlugin.MoonJumpEnabled.Value && ResolvePlayer() && player.MovementContext != null)
             {
                 player.MovementContext.WeightRelatedValuesUpdated();
             }
@@ -64,7 +65,7 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            if (dadGamerPlugin.NoFallingDamage.Value)
+            if (dadGamerPlugin.NoFallingDamage.Value || dadGamerPlugin.MoonJumpEnabled.Value)
             {
                 player.ActiveHealthController.FallSafeHeight = 999999f;
             }
@@ -73,6 +74,7 @@ namespace RDPrint.DadGamerMode.Features
         private void OnDestroy()
         {
             dadGamerPlugin.NoFallingDamage.SettingChanged -= OnNoFallingDamageChanged;
+            dadGamerPlugin.MoonJumpEnabled.SettingChanged -= OnNoFallingDamageChanged;
         }
 
         internal static void Enable(GameWorld gameWorld)
