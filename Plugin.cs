@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.17")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.18")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -517,6 +517,7 @@ namespace RDPrint.DadGamerMode
             new PhysicalOxygenRestorationPatch().Enable();
             new OnWeightUpdatedPatch().Enable();
             new StormtrooperAimPatch().Enable();
+            new StormtrooperEndTargetPatch().Enable();
             new ProceedDamageThroughArmorPatch().Enable();
             new SetShotStatusPatch().Enable();
             new ShotIsShotDeflectedByHeavyArmorPatch().Enable();

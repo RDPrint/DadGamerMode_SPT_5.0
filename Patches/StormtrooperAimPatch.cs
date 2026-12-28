@@ -6,6 +6,44 @@ using UnityEngine;
 
 namespace RDPrint.DadGamerMode.Patches
 {
+    internal static class StormtrooperAimHelpers
+    {
+        internal static void GetAimParams(
+            string accuracyPreset,
+            out float spreadMultiplier,
+            out float minAngleDeg,
+            out float minTimeCoef)
+        {
+            if (string.Equals(accuracyPreset, "25%", StringComparison.OrdinalIgnoreCase))
+            {
+                spreadMultiplier = 6.0f;
+                minAngleDeg = 4.5f;
+                minTimeCoef = 0.70f;
+                return;
+            }
+
+            if (string.Equals(accuracyPreset, "50%", StringComparison.OrdinalIgnoreCase))
+            {
+                spreadMultiplier = 3.5f;
+                minAngleDeg = 2.8f;
+                minTimeCoef = 0.50f;
+                return;
+            }
+
+            if (string.Equals(accuracyPreset, "75%", StringComparison.OrdinalIgnoreCase))
+            {
+                spreadMultiplier = 2.0f;
+                minAngleDeg = 1.5f;
+                minTimeCoef = 0.35f;
+                return;
+            }
+
+            spreadMultiplier = 1.0f;
+            minAngleDeg = 0f;
+            minTimeCoef = 0f;
+        }
+    }
+
     internal class StormtrooperAimPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -23,55 +61,80 @@ namespace RDPrint.DadGamerMode.Patches
                     return;
                 }
 
-                float spreadMultiplier = GetSpreadMultiplier(dadGamerPlugin.StormtrooperAimAccuracy.Value);
+                StormtrooperAimHelpers.GetAimParams(
+                    dadGamerPlugin.StormtrooperAimAccuracy.Value,
+                    out float spreadMultiplier,
+                    out float minAngleDeg,
+                    out float minTimeCoef);
+
                 if (spreadMultiplier <= 1.0001f)
                 {
                     return;
                 }
 
-                Vector3 offset = __instance._offsetStandart;
-                float dist = __instance.LastDist2Target;
+                Vector3 offset = __instance._offsetStandart * spreadMultiplier;
+                float dist = Mathf.Max(0.5f, __instance.LastDist2Target);
+                float minRadius = dist * Mathf.Tan(minAngleDeg * Mathf.Deg2Rad);
 
-                if (offset.sqrMagnitude > 0.0001f)
+                // Normalize bosses/raiders/rogues whose base spread or DIST_TO_SHOOT_NO_OFFSET is near zero
+                if (offset.magnitude < minRadius)
                 {
-                    offset *= spreadMultiplier;
-                }
-                else if (dist > 0.01f)
-                {
-                    // Vanilla skips aim offset inside DIST_TO_SHOOT_NO_OFFSET; inject close-range scatter so bosses/AI don't laser at CQB.
-                    float closeRadius = dist * 0.06f * (spreadMultiplier - 1f);
-                    offset = new Vector3(
-                        UnityEngine.Random.Range(-closeRadius, closeRadius),
-                        UnityEngine.Random.Range(-closeRadius * 0.5f, closeRadius * 0.5f),
-                        UnityEngine.Random.Range(-closeRadius, closeRadius));
+                    float radius = UnityEngine.Random.Range(minRadius * 0.65f, minRadius * 1.25f);
+                    Vector3 dir = UnityEngine.Random.onUnitSphere;
+                    dir.y *= 0.6f;
+                    if (dir.sqrMagnitude < 0.0001f)
+                    {
+                        dir = Vector3.right;
+                    }
+                    offset = dir.normalized * radius;
                 }
 
                 __instance._offsetStandart = offset;
+                if (__instance._timeCoef < minTimeCoef)
+                {
+                    __instance._timeCoef = minTimeCoef;
+                }
             }
             catch (Exception e)
             {
                 Logger.LogError(e);
             }
         }
+    }
 
-        private static float GetSpreadMultiplier(string accuracyPreset)
+    internal class StormtrooperEndTargetPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
         {
-            if (string.Equals(accuracyPreset, "25%", StringComparison.OrdinalIgnoreCase))
-            {
-                return 6.0f;
-            }
+            return AccessTools.Method(typeof(BotAimingData), nameof(BotAimingData.UpdateEndTargetPoint));
+        }
 
-            if (string.Equals(accuracyPreset, "50%", StringComparison.OrdinalIgnoreCase))
+        [PatchPrefix]
+        private static void Prefix(BotAimingData __instance)
+        {
+            try
             {
-                return 3.5f;
-            }
+                if (__instance == null || !dadGamerPlugin.StormtrooperAimEnabled.Value)
+                {
+                    return;
+                }
 
-            if (string.Equals(accuracyPreset, "75%", StringComparison.OrdinalIgnoreCase))
+                StormtrooperAimHelpers.GetAimParams(
+                    dadGamerPlugin.StormtrooperAimAccuracy.Value,
+                    out float spreadMultiplier,
+                    out _,
+                    out float minTimeCoef);
+
+                if (spreadMultiplier > 1.0001f && __instance._timeCoef < minTimeCoef)
+                {
+                    // Prevent bosses' fast precicing speed / low MAX_AIMING_UPGRADE_BY_TIME from shrinking scatter to zero
+                    __instance._timeCoef = minTimeCoef;
+                }
+            }
+            catch (Exception e)
             {
-                return 2.0f;
+                Logger.LogError(e);
             }
-
-            return 1.0f;
         }
     }
 }
