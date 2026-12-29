@@ -1074,7 +1074,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (status != CommandStatus.Succeed || !dadGamerPlugin.UnlimitedGrenades.Value || __instance == null || __instance.Item == null)
+                if (status != CommandStatus.Succeed || (!dadGamerPlugin.UnlimitedGrenades.Value && !dadGamerPlugin.InfiniteMedicalUses.Value) || __instance == null || __instance.Item == null)
                 {
                     return;
                 }

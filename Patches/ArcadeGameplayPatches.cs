@@ -81,25 +81,8 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static float GetTurboFireRateMultiplier()
         {
-            string mult = dadGamerPlugin.TurboFireRateMultiplier.Value;
-            if (string.Equals(mult, "10x", StringComparison.OrdinalIgnoreCase))
-            {
-                return 10f;
-            }
-            if (string.Equals(mult, "5x", StringComparison.OrdinalIgnoreCase))
-            {
-                return 5f;
-            }
-            if (string.Equals(mult, "3x", StringComparison.OrdinalIgnoreCase))
-            {
-                return 3f;
-            }
-            if (string.Equals(mult, "2x", StringComparison.OrdinalIgnoreCase))
-            {
-                return 2f;
-            }
-
-            return 1f;
+            int bonusPercent = Mathf.Clamp(dadGamerPlugin.TurboFireRateBonusPercent.Value, 0, 500);
+            return 1f + (bonusPercent / 100f);
         }
 
         internal static float GetLaunchVelocity()

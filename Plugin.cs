@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.21")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.22")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -131,8 +131,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<string> LaunchModePower { get; set; }
         private static readonly string[] LaunchModePowerList = new string[] { "2x", "5x", "10x", "20x" };
         public static ConfigEntry<bool> TurboFireRateEnabled { get; set; }
-        public static ConfigEntry<string> TurboFireRateMultiplier { get; set; }
-        private static readonly string[] TurboFireRateMultiplierList = new string[] { "2x", "3x", "5x", "10x" };
+        public static ConfigEntry<int> TurboFireRateBonusPercent { get; set; }
         public static ConfigEntry<bool> MoonJumpEnabled { get; set; }
         public static ConfigEntry<string> MoonJumpMultiplier { get; set; }
         private static readonly string[] MoonJumpMultiplierList = new string[] { "2x", "3x", "4x", "5x", "10x", "15x", "20x" };
@@ -617,11 +616,11 @@ namespace RDPrint.DadGamerMode
             LaunchModePower = Config.Bind(miscCat, "Ragdoll Launch Power", "10x", new ConfigDescription("Ragdoll knockback power when Launch Mode is enabled",
                 new AcceptableValueList<string>(LaunchModePowerList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Ragdoll Launch Power", IsAdvanced = false, Order = 9 }));
 
-            TurboFireRateEnabled = Config.Bind(miscCat, "Turbo Fire Rate", false, new ConfigDescription("Multiplies your weapon full-auto and semi-auto fire rate (changeable mid-raid)",
+            TurboFireRateEnabled = Config.Bind(miscCat, "Turbo Fire Rate", false, new ConfigDescription("Increases your weapon full-auto and semi-auto fire rate (changeable mid-raid)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Turbo Fire Rate", IsAdvanced = false, Order = 8 }));
 
-            TurboFireRateMultiplier = Config.Bind(miscCat, "Fire Rate Multiplier", "2x", new ConfigDescription("Fire rate multiplier when Turbo Fire Rate is enabled",
-                new AcceptableValueList<string>(TurboFireRateMultiplierList), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Multiplier", IsAdvanced = false, Order = 7 }));
+            TurboFireRateBonusPercent = Config.Bind(miscCat, "Fire Rate Boost %", 100, new ConfigDescription("Fire rate boost percentage when Turbo Fire Rate is enabled (0 = weapon's normal fire rate, 100 = +100% / 2x, 500 = +500% / 6x)",
+                new AcceptableValueRange<int>(0, 500), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Boost %", IsAdvanced = false, ShowRangeAsPercent = false, Order = 7 }));
 
             MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height with built-in low-gravity slow fall and fall damage protection",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Moon Jump", IsAdvanced = false, Order = 6 }));
