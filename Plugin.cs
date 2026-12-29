@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.20")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.21")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -37,6 +37,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<int> CustomDamageModeVal { get; set; }
         public static ConfigEntry<bool> IgnoreHeadShotDamage { get; set; }
         public static ConfigEntry<bool> PercentageHeadShotDamageOnly { get; set; }
+        public static ConfigEntry<bool> InfiniteMedicalUses { get; set; }
         public static ConfigEntry<bool> MaxStaminaToggle { get; set; }
         public static ConfigEntry<bool> MaxHydrationToggle { get; set; }
         public static ConfigEntry<bool> MaxEnergyToggle { get; set; }
@@ -180,6 +181,7 @@ namespace RDPrint.DadGamerMode
             StormtrooperAimEnabled.Value = false;
 
             PlayerMovementSpeedEnabled.Value = false;
+            InfiniteMedicalUses.Value = false;
             MaxStaminaToggle.Value = false;
             SkillXpGainMultiplier.Value = "1x";
             MaxEnergyToggle.Value = false;
@@ -358,6 +360,9 @@ namespace RDPrint.DadGamerMode
 
             MovementSpeedMultiplier = Config.Bind(survivalCat, "Movement Speed Multiplier", "2x", new ConfigDescription("Speed preset when Player Movement Speed is enabled",
                 new AcceptableValueList<string>(MovementSpeedMultiplierList), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "  • Movement Speed Multiplier", IsAdvanced = false, Order = 8 }));
+
+            InfiniteMedicalUses = Config.Bind(survivalCat, "Infinite Medical Item Uses", false, new ConfigDescription("Prevents medkits, splints, painkillers, bandages, and injectors from losing uses or being consumed (single-use items stay in your inventory and hotbar)",
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Medical Item Uses", IsAdvanced = false, Order = 7 }));
 
             MaxStaminaToggle = Config.Bind("3. QOL", "Infinite Stamina", false, new ConfigDescription("Stamina and oxygen never drain",
                 null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Stamina", IsAdvanced = false, Order = 6 }));
@@ -652,6 +657,9 @@ namespace RDPrint.DadGamerMode
             new ArmorTryShatterPatch().Enable();
             new MedsControllerSpawnPatch().Enable();
             new DoMedEffectPatch().Enable();
+            new MedEffectRegularUpdatePatch().Enable();
+            new MedEffectResiduePatch().Enable();
+            new MedEffectRemoveItemPatch().Enable();
             new PhysicalStaminaRestorationPatch().Enable();
             new PhysicalHandsRestorationPatch().Enable();
             new PhysicalOxygenRestorationPatch().Enable();
