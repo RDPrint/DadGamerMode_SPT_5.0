@@ -332,4 +332,60 @@ namespace RDPrint.DadGamerMode.Patches
             return true;
         }
     }
+
+    internal class DoPainPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DoPain));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController __instance)
+        {
+            try
+            {
+                if (dadGamerPlugin.CODModeToggle.Value
+                    && !dadGamerPlugin.CODBleedingDamageToggle.Value
+                    && HealthHelpers.IsLocalPlayer(__instance))
+                {
+                    return false;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
+    internal class DoFracturePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DoFracture));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController __instance)
+        {
+            try
+            {
+                if (dadGamerPlugin.CODModeToggle.Value
+                    && !dadGamerPlugin.CODBleedingDamageToggle.Value
+                    && HealthHelpers.IsLocalPlayer(__instance))
+                {
+                    return false;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
 }

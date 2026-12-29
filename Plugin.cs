@@ -619,7 +619,7 @@ namespace RDPrint.DadGamerMode
             TurboFireRateEnabled = Config.Bind(miscCat, "Turbo Fire Rate", false, new ConfigDescription("Increases your weapon full-auto and semi-auto fire rate (changeable mid-raid)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Turbo Fire Rate", IsAdvanced = false, Order = 8 }));
 
-            TurboFireRateBonusPercent = Config.Bind(miscCat, "Fire Rate Boost %", 100, new ConfigDescription("Fire rate boost percentage when Turbo Fire Rate is enabled (0 = weapon's normal fire rate, 100 = +100% / 2x, 500 = +500% / 6x)",
+            TurboFireRateBonusPercent = Config.Bind(miscCat, "Fire Rate Boost %", 0, new ConfigDescription("Fire rate boost percentage when Turbo Fire Rate is enabled (0 = weapon's normal fire rate, 100 = +100% / 2x, 500 = +500% / 6x)",
                 new AcceptableValueRange<int>(0, 500), new ConfigurationManagerAttributes { Category = miscCat, DispName = "  • Fire Rate Boost %", IsAdvanced = false, ShowRangeAsPercent = false, Order = 7 }));
 
             MoonJumpEnabled = Config.Bind(miscCat, "Moon Jump", false, new ConfigDescription("Multiplies player jump height with built-in low-gravity slow fall and fall damage protection",
@@ -649,6 +649,8 @@ namespace RDPrint.DadGamerMode
             new ApplyDamage().Enable();
             new ChangeHealthPatch().Enable();
             new DestroyBodyPartPatch().Enable();
+            new DoPainPatch().Enable();
+            new DoFracturePatch().Enable();
             new TryToKillAfterDestroyPartPatch().Enable();
             new KillPatch().Enable();
             new ArmorApplyDurabilityDamagePatch().Enable();

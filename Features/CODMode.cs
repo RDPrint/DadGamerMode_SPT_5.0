@@ -109,17 +109,21 @@ namespace RDPrint.DadGamerMode.Features
                 return false;
             }
 
-            if (dadGamerPlugin.CODAutoHealBleeds.Value && effectObj.TryCast<ActiveHealthController.Bleeding>() != null)
+            bool suppressStatusDebuffs = !dadGamerPlugin.CODBleedingDamageToggle.Value;
+
+            if ((suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBleeds.Value)
+                && effectObj.TryCast<ActiveHealthController.Bleeding>() != null)
             {
                 return true;
             }
 
-            if (dadGamerPlugin.CODAutoHealBrokenLimbs.Value && effectObj.TryCast<ActiveHealthController.Fracture>() != null)
+            if ((suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBrokenLimbs.Value)
+                && effectObj.TryCast<ActiveHealthController.Fracture>() != null)
             {
                 return true;
             }
 
-            if (!dadGamerPlugin.CODBleedingDamageToggle.Value || dadGamerPlugin.CODAutoHealBrokenLimbs.Value)
+            if (suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBrokenLimbs.Value)
             {
                 if (effectObj.TryCast<ActiveHealthController.Pain>() != null
                     || effectObj.TryCast<ActiveHealthController.Tremor>() != null)
@@ -190,7 +194,7 @@ namespace RDPrint.DadGamerMode.Features
 
             foreach (var limb in bodyPartsDict)
             {
-                if (limb == EBodyPart.Head || limb == EBodyPart.Chest)
+                if ((limb == EBodyPart.Head || limb == EBodyPart.Chest) && !dadGamerPlugin.HealthPoolMode.Value)
                 {
                     continue;
                 }
