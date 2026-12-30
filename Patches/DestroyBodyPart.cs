@@ -397,32 +397,6 @@ namespace RDPrint.DadGamerMode.Patches
         }
     }
 
-    internal class DoBleedPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DoBleed), new[] { typeof(EBodyPart) });
-        }
-
-        [PatchPrefix]
-        private static bool Prefix(ActiveHealthController __instance)
-        {
-            try
-            {
-                if (CODDebuffBlockHelpers.ShouldBlockDebuff(__instance))
-                {
-                    return false;
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e);
-            }
-
-            return true;
-        }
-    }
-
     internal static class EffectStartedHelpers
     {
         internal static bool HandleStartedPrefix(ActiveHealthController.Effect effect)

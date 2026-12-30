@@ -809,7 +809,6 @@ namespace RDPrint.DadGamerMode
             new DestroyBodyPartPatch().Enable();
             new DoPainPatch().Enable();
             new DoFracturePatch().Enable();
-            new DoBleedPatch().Enable();
             new FractureStartedPatch().Enable();
             new PainStartedPatch().Enable();
             new BleedingStartedPatch().Enable();
