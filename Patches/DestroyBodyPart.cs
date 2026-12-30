@@ -391,6 +391,48 @@ namespace RDPrint.DadGamerMode.Patches
         }
     }
 
+    internal class EffectNextStatePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController.Effect), nameof(ActiveHealthController.Effect.NextState));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController.Effect __instance)
+        {
+            try
+            {
+                if (!dadGamerPlugin.CODModeToggle.Value
+                    || dadGamerPlugin.CODBleedingDamageToggle.Value
+                    || __instance == null)
+                {
+                    return true;
+                }
+
+                ActiveHealthController healthController = __instance.HealthController;
+                if (!HealthHelpers.IsLocalPlayer(healthController))
+                {
+                    return true;
+                }
+
+                if (!__instance.Existing
+                    && !__instance.ForceRemoved
+                    && Features.CODModeComponent.IsRemovableCODEffect(__instance))
+                {
+                    healthController.RemoveEffectFromList(__instance);
+                    return false;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
     internal class RestoreBodyPartPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()

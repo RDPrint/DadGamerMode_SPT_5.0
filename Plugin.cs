@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.23")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.24")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -803,6 +803,7 @@ namespace RDPrint.DadGamerMode
             new DestroyBodyPartPatch().Enable();
             new DoPainPatch().Enable();
             new DoFracturePatch().Enable();
+            new EffectNextStatePatch().Enable();
             new RestoreBodyPartPatch().Enable();
             new BodyPartHealHelperUpdateCachePatch().Enable();
             new TryToKillAfterDestroyPartPatch().Enable();

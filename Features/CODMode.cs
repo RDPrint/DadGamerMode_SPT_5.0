@@ -102,7 +102,7 @@ namespace RDPrint.DadGamerMode.Features
             return player != null && healthController != null;
         }
 
-        private static bool IsRemovableCODEffect(ActiveHealthController.Effect effectObj)
+        internal static bool IsRemovableCODEffect(ActiveHealthController.Effect effectObj)
         {
             if (effectObj == null)
             {
@@ -112,13 +112,16 @@ namespace RDPrint.DadGamerMode.Features
             bool suppressStatusDebuffs = !dadGamerPlugin.CODBleedingDamageToggle.Value;
 
             if ((suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBleeds.Value)
-                && effectObj.TryCast<ActiveHealthController.Bleeding>() != null)
+                && (effectObj.TryCast<ActiveHealthController.Bleeding>() != null
+                    || effectObj.TryCast<ActiveHealthController.LightBleedingSuppressed>() != null
+                    || effectObj.TryCast<ActiveHealthController.HeavyBleedingSuppressed>() != null))
             {
                 return true;
             }
 
             if ((suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBrokenLimbs.Value)
-                && effectObj.TryCast<ActiveHealthController.Fracture>() != null)
+                && (effectObj.TryCast<ActiveHealthController.Fracture>() != null
+                    || effectObj.TryCast<ActiveHealthController.FractureSuppressed>() != null))
             {
                 return true;
             }
@@ -126,6 +129,7 @@ namespace RDPrint.DadGamerMode.Features
             if (suppressStatusDebuffs || dadGamerPlugin.CODAutoHealBrokenLimbs.Value)
             {
                 if (effectObj.TryCast<ActiveHealthController.Pain>() != null
+                    || effectObj.TryCast<ActiveHealthController.PainSuppressed>() != null
                     || effectObj.TryCast<ActiveHealthController.Tremor>() != null)
                 {
                     return true;
@@ -269,6 +273,12 @@ namespace RDPrint.DadGamerMode.Features
                         StartHealing();
                     }
                 }
+            }
+            else if (isRegenerating || timeSinceLastHit > 0f || timeSinceLastHeal > 0f)
+            {
+                isRegenerating = false;
+                timeSinceLastHit = 0f;
+                timeSinceLastHeal = 0f;
             }
         }
 
