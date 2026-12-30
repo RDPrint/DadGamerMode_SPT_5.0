@@ -33,6 +33,8 @@ namespace RDPrint.DadGamerMode.Features
         private Action<DamageInfo, EBodyPart, float> _beingHitHandler;
         private Action<IHealthEffect> _effectAddedHandler;
 
+        private static bool _externalCleanupRequested;
+
         private static readonly EBodyPart[] bodyPartsDict =
         {
             EBodyPart.Stomach,
@@ -55,6 +57,11 @@ namespace RDPrint.DadGamerMode.Features
             }
         }
 
+        internal static void RequestEffectCleanup()
+        {
+            _externalCleanupRequested = true;
+        }
+
         private void Start()
         {
             isRegenerating = false;
@@ -62,6 +69,7 @@ namespace RDPrint.DadGamerMode.Features
             timeSinceLastHeal = 0f;
             _cleanupTimer = CleanupInterval;
             _needsEffectCleanup = true;
+            _externalCleanupRequested = false;
             TryInitialize();
         }
 
@@ -150,8 +158,11 @@ namespace RDPrint.DadGamerMode.Features
             {
                 effectObj.ForceRemove();
             }
-            else
+
+            // Ensure detached or pre-start effects never linger in _bodyPartEffects / BodyPartHealHelper._hasFracture
+            if (!effectObj.Existing || (healthController._effects != null && healthController._effects.Contains(effectObj)))
             {
+                healthController.RemoveEffectFromBodyPart(effectObj);
                 healthController.RemoveEffectFromList(effectObj);
             }
         }
@@ -183,6 +194,39 @@ namespace RDPrint.DadGamerMode.Features
                         if (IsRemovableCODEffect(effectObj))
                         {
                             RemoveEffectCleanly(effectObj);
+                        }
+                    }
+                }
+
+                // Sweep per-body-part heal helpers too in case an effect bypassed _effects
+                var helpers = healthController._bodyPartHelpers;
+                if (helpers != null)
+                {
+                    for (int h = 0; h < helpers.Count; h++)
+                    {
+                        var helper = helpers[h];
+                        var helperEffects = helper?._effects;
+                        if (helperEffects == null)
+                        {
+                            continue;
+                        }
+
+                        for (int i = helperEffects.Count - 1; i >= 0; i--)
+                        {
+                            if (i >= helperEffects.Count)
+                            {
+                                continue;
+                            }
+
+                            ActiveHealthController.Effect effectObj = helperEffects[i];
+                            if (IsRemovableCODEffect(effectObj))
+                            {
+                                RemoveEffectCleanly(effectObj);
+                                if (i < helperEffects.Count && helperEffects[i] != null && helperEffects[i].Pointer == effectObj.Pointer)
+                                {
+                                    helper.RemoveEffect(effectObj);
+                                }
+                            }
                         }
                     }
                 }
@@ -249,9 +293,10 @@ namespace RDPrint.DadGamerMode.Features
                 if (!dadGamerPlugin.CODBleedingDamageToggle.Value)
                 {
                     _cleanupTimer += Time.unscaledDeltaTime;
-                    if (_needsEffectCleanup || _cleanupTimer >= CleanupInterval)
+                    if (_needsEffectCleanup || _externalCleanupRequested || _cleanupTimer >= CleanupInterval)
                     {
                         _needsEffectCleanup = false;
+                        _externalCleanupRequested = false;
                         _cleanupTimer = 0f;
                         ClearStatusDebuffs();
                     }

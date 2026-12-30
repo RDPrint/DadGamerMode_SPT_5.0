@@ -420,7 +420,9 @@ namespace RDPrint.DadGamerMode.Patches
                     && !__instance.ForceRemoved
                     && Features.CODModeComponent.IsRemovableCODEffect(__instance))
                 {
+                    healthController.RemoveEffectFromBodyPart(__instance);
                     healthController.RemoveEffectFromList(__instance);
+                    Features.CODModeComponent.RequestEffectCleanup();
                     return false;
                 }
             }
@@ -430,6 +432,87 @@ namespace RDPrint.DadGamerMode.Patches
             }
 
             return true;
+        }
+    }
+
+    internal static class EffectStartedHelpers
+    {
+        internal static bool HandleStartedPrefix(ActiveHealthController.Effect effect)
+        {
+            try
+            {
+                if (!dadGamerPlugin.CODModeToggle.Value
+                    || dadGamerPlugin.CODBleedingDamageToggle.Value
+                    || effect == null)
+                {
+                    return true;
+                }
+
+                ActiveHealthController healthController = effect.HealthController;
+                if (!HealthHelpers.IsLocalPlayer(healthController))
+                {
+                    return true;
+                }
+
+                if (!Features.CODModeComponent.IsRemovableCODEffect(effect))
+                {
+                    return true;
+                }
+
+                // Clear body-part/list references and defer ForceRemove to Update() so we never re-enter NextState() mid-transition
+                healthController.RemoveEffectFromBodyPart(effect);
+                healthController.RemoveEffectFromList(effect);
+                Features.CODModeComponent.RequestEffectCleanup();
+                return false;
+            }
+            catch (Exception e)
+            {
+                dadGamerPlugin.Logger?.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
+    internal class FractureStartedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController.Fracture), nameof(ActiveHealthController.Fracture.Started));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController.Fracture __instance)
+        {
+            return EffectStartedHelpers.HandleStartedPrefix(__instance);
+        }
+    }
+
+    internal class PainStartedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController.Pain), nameof(ActiveHealthController.Pain.Started));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController.Pain __instance)
+        {
+            return EffectStartedHelpers.HandleStartedPrefix(__instance);
+        }
+    }
+
+    internal class BleedingStartedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController.Bleeding), nameof(ActiveHealthController.Bleeding.Started));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController.Bleeding __instance)
+        {
+            return EffectStartedHelpers.HandleStartedPrefix(__instance);
         }
     }
 
