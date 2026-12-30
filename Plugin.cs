@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.25")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.26")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -70,6 +70,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<int> totalWeightReductionPercentage { get; set; }
         public static ConfigEntry<bool> NoConcussionBlurTunnelVision { get; set; }
         public static ConfigEntry<bool> NoArmorPenalties { get; set; }
+        public static ConfigEntry<bool> NoFoliageSlowdown { get; set; }
         public static ConfigEntry<bool> PlayerMovementSpeedEnabled { get; set; }
         public static ConfigEntry<string> MovementSpeedMultiplier { get; set; }
         private static readonly string[] MovementSpeedMultiplierList = new string[] { "2x", "3x", "4x", "5x" };
@@ -188,6 +189,7 @@ namespace RDPrint.DadGamerMode
                 (totalWeightReductionPercentage, 100),
                 (NoConcussionBlurTunnelVision, false),
                 (NoArmorPenalties, false),
+                (NoFoliageSlowdown, false),
                 (FasterLootSearch, false),
                 (FasterInteractionSpeed, false),
                 (UnlimitedKeyUses, false),
@@ -499,28 +501,31 @@ namespace RDPrint.DadGamerMode
                 new AcceptableValueList<string>(StormtrooperAimAccuracyList), new ConfigurationManagerAttributes { Category = combatCat, DispName = "  • Enemy Aim Accuracy", IsAdvanced = false, Order = 1 }));
 
             PlayerMovementSpeedEnabled = Config.Bind(survivalCat, "Player Movement Speed", false, new ConfigDescription("Multiplies your horizontal walking and sprinting speed (changeable mid-raid)",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Player Movement Speed", IsAdvanced = false, Order = 9 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Player Movement Speed", IsAdvanced = false, Order = 10 }));
 
             MovementSpeedMultiplier = Config.Bind(survivalCat, "Movement Speed Multiplier", "2x", new ConfigDescription("Speed preset when Player Movement Speed is enabled",
-                new AcceptableValueList<string>(MovementSpeedMultiplierList), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "  • Movement Speed Multiplier", IsAdvanced = false, Order = 8 }));
+                new AcceptableValueList<string>(MovementSpeedMultiplierList), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "  • Movement Speed Multiplier", IsAdvanced = false, Order = 9 }));
 
             InfiniteMedicalUses = Config.Bind(survivalCat, "Infinite Medical Item Uses", false, new ConfigDescription("Prevents medkits, splints, painkillers, bandages, and injectors from losing uses or being consumed (single-use items stay in your inventory and hotbar)",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Medical Item Uses", IsAdvanced = false, Order = 7 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Medical Item Uses", IsAdvanced = false, Order = 8 }));
 
             MaxStaminaToggle = Config.Bind("3. QOL", "Infinite Stamina", false, new ConfigDescription("Stamina and oxygen never drain",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Stamina", IsAdvanced = false, Order = 6 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Stamina", IsAdvanced = false, Order = 7 }));
 
             MaxEnergyToggle = Config.Bind("3. QOL", "Infinite Energy", false, new ConfigDescription("Energy never drains so no eating is required",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Energy", IsAdvanced = false, Order = 5 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Energy", IsAdvanced = false, Order = 6 }));
 
             MaxHydrationToggle = Config.Bind("3. QOL", "Infinite Hydration", false, new ConfigDescription("Hydration never drains so no drinking is required",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Hydration", IsAdvanced = false, Order = 4 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Infinite Hydration", IsAdvanced = false, Order = 5 }));
 
             totalWeightReductionPercentage = Config.Bind("3. QOL", "Item Total Weight % (100 is normal)", 100, new ConfigDescription("Percentage of normal item weight (100% = normal; set before entering raid)",
-                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Item Weight %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 3 }));
+                new AcceptableValueRange<int>(0, 100), new ConfigurationManagerAttributes { Category = survivalCat, DispName = "Item Weight %", IsAdvanced = false, ShowRangeAsPercent = true, Order = 4 }));
 
             NoConcussionBlurTunnelVision = Config.Bind(survivalCat, "No Concussion / Blur / Tunnel Vision", false, new ConfigDescription("Disables grenade concussion, ear-ringing, flashbang stun, screen blur, and tunnel vision effects",
-                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Concussion / Blur / Tunnel Vision", IsAdvanced = false, Order = 2 }));
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Concussion / Blur / Tunnel Vision", IsAdvanced = false, Order = 3 }));
+
+            NoFoliageSlowdown = Config.Bind(survivalCat, "No foliage slowdown", false, new ConfigDescription("Allows moving through trees, bushes, barbed wire, swamps, and other environmental obstacles without being slowed down (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No foliage slowdown", IsAdvanced = false, Order = 2 }));
 
             NoArmorPenalties = Config.Bind(survivalCat, "No Armor / Rig Speed & Turn Penalties", false, new ConfigDescription("Removes movement speed and mouse turn penalties from armor, rigs, and backpacks",
                 null, new ConfigurationManagerAttributes { Category = survivalCat, DispName = "No Armor / Rig Speed & Turn Penalties", IsAdvanced = false, Order = 1 }));
@@ -793,6 +798,7 @@ namespace RDPrint.DadGamerMode
             AddComponent<ModToggleHotkeyComponent>();
 
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
+            NoFoliageSlowdown.SettingChanged += (_, _) => MovementSurvivalHelpers.RefreshLocalPlayerFoliageState();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             UseAnyExtractionPoint.SettingChanged += (_, _) => ExtractHelpers.RefreshInRaid();
@@ -803,7 +809,7 @@ namespace RDPrint.DadGamerMode
             new DestroyBodyPartPatch().Enable();
             new DoPainPatch().Enable();
             new DoFracturePatch().Enable();
-            new EffectNextStatePatch().Enable();
+            new DoBleedPatch().Enable();
             new FractureStartedPatch().Enable();
             new PainStartedPatch().Enable();
             new BleedingStartedPatch().Enable();
@@ -850,6 +856,14 @@ namespace RDPrint.DadGamerMode
             new EmptyEffectUpdateRadialBlurPatch().Enable();
             new EmptyEffectControllerUpdatePatch().Enable();
             new RecalculateEquipmentParamsPatch().Enable();
+            new MovementDisablesVaultingByObstaclesPatch().Enable();
+            new ObstacleColliderTriggerEnterPatch().Enable();
+            new MovementRefreshObstacleRestrictionsPatch().Enable();
+            new MovementAddStateSpeedLimitPatch().Enable();
+            new MovementAddTimedStateSpeedLimitPatch().Enable();
+            new MovementChangeSpeedLimitPatch().Enable();
+            new MovementChangeTimedSpeedLimitPatch().Enable();
+            new BarbedWireAddPenaltyPatch().Enable();
             new SearchInstantPatch().Enable();
             new SearchAttentionSpeedPatch().Enable();
             new SearchBuffSpeedPatch().Enable();

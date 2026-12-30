@@ -335,6 +335,16 @@ namespace RDPrint.DadGamerMode.Patches
         }
     }
 
+    internal static class CODDebuffBlockHelpers
+    {
+        internal static bool ShouldBlockDebuff(ActiveHealthController healthController)
+        {
+            return dadGamerPlugin.CODModeToggle.Value
+                && !dadGamerPlugin.CODBleedingDamageToggle.Value
+                && HealthHelpers.IsLocalPlayer(healthController);
+        }
+    }
+
     internal class DoPainPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -347,9 +357,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (dadGamerPlugin.CODModeToggle.Value
-                    && !dadGamerPlugin.CODBleedingDamageToggle.Value
-                    && HealthHelpers.IsLocalPlayer(__instance))
+                if (CODDebuffBlockHelpers.ShouldBlockDebuff(__instance))
                 {
                     return false;
                 }
@@ -375,9 +383,7 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (dadGamerPlugin.CODModeToggle.Value
-                    && !dadGamerPlugin.CODBleedingDamageToggle.Value
-                    && HealthHelpers.IsLocalPlayer(__instance))
+                if (CODDebuffBlockHelpers.ShouldBlockDebuff(__instance))
                 {
                     return false;
                 }
@@ -391,38 +397,20 @@ namespace RDPrint.DadGamerMode.Patches
         }
     }
 
-    internal class EffectNextStatePatch : ModulePatch
+    internal class DoBleedPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ActiveHealthController.Effect), nameof(ActiveHealthController.Effect.NextState));
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.DoBleed), new[] { typeof(EBodyPart) });
         }
 
         [PatchPrefix]
-        private static bool Prefix(ActiveHealthController.Effect __instance)
+        private static bool Prefix(ActiveHealthController __instance)
         {
             try
             {
-                if (!dadGamerPlugin.CODModeToggle.Value
-                    || dadGamerPlugin.CODBleedingDamageToggle.Value
-                    || __instance == null)
+                if (CODDebuffBlockHelpers.ShouldBlockDebuff(__instance))
                 {
-                    return true;
-                }
-
-                ActiveHealthController healthController = __instance.HealthController;
-                if (!HealthHelpers.IsLocalPlayer(healthController))
-                {
-                    return true;
-                }
-
-                if (!__instance.Existing
-                    && !__instance.ForceRemoved
-                    && Features.CODModeComponent.IsRemovableCODEffect(__instance))
-                {
-                    healthController.RemoveEffectFromBodyPart(__instance);
-                    healthController.RemoveEffectFromList(__instance);
-                    Features.CODModeComponent.RequestEffectCleanup();
                     return false;
                 }
             }
@@ -441,27 +429,15 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (!dadGamerPlugin.CODModeToggle.Value
-                    || dadGamerPlugin.CODBleedingDamageToggle.Value
-                    || effect == null)
+                if (effect == null
+                    || !CODDebuffBlockHelpers.ShouldBlockDebuff(effect.HealthController)
+                    || !Features.CODModeComponent.IsRemovableCODEffect(effect))
                 {
                     return true;
                 }
 
-                ActiveHealthController healthController = effect.HealthController;
-                if (!HealthHelpers.IsLocalPlayer(healthController))
-                {
-                    return true;
-                }
-
-                if (!Features.CODModeComponent.IsRemovableCODEffect(effect))
-                {
-                    return true;
-                }
-
-                // Clear body-part/list references and defer ForceRemove to Update() so we never re-enter NextState() mid-transition
-                healthController.RemoveEffectFromBodyPart(effect);
-                healthController.RemoveEffectFromList(effect);
+                // Suppress Started() side effects (sound, pain, drain) while letting State reach Started
+                // so CODModeComponent.ClearStatusDebuffs() runs ForceRemove() and fires EffectRemovedEvent for the HUD.
                 Features.CODModeComponent.RequestEffectCleanup();
                 return false;
             }

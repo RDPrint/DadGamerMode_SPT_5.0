@@ -154,16 +154,28 @@ namespace RDPrint.DadGamerMode.Features
                 return;
             }
 
-            if (effectObj.Existing)
-            {
-                effectObj.ForceRemove();
-            }
-
-            // Ensure detached or pre-start effects never linger in _bodyPartEffects / BodyPartHealHelper._hasFracture
-            if (!effectObj.Existing || (healthController._effects != null && healthController._effects.Contains(effectObj)))
+            if (effectObj.State == EEffectState.Removed)
             {
                 healthController.RemoveEffectFromBodyPart(effectObj);
                 healthController.RemoveEffectFromList(effectObj);
+                return;
+            }
+
+            bool wasExisting = effectObj.Existing;
+            if (!wasExisting)
+            {
+                // Promote pre-Started effects so ForceRemove() executes Removed() and fires EffectRemovedEvent
+                effectObj.State = EEffectState.Started;
+            }
+
+            effectObj.ForceRemove();
+
+            // Ensure detached or pre-start effects never linger in _bodyPartEffects / BodyPartHealHelper / UI
+            if (healthController._effects != null && healthController._effects.Contains(effectObj))
+            {
+                healthController.RemoveEffectFromBodyPart(effectObj);
+                healthController.RemoveEffectFromList(effectObj);
+                healthController.EffectRemovedEventField?.Invoke(effectObj);
             }
         }
 
@@ -205,28 +217,53 @@ namespace RDPrint.DadGamerMode.Features
                     for (int h = 0; h < helpers.Count; h++)
                     {
                         var helper = helpers[h];
-                        var helperEffects = helper?._effects;
-                        if (helperEffects == null)
+                        if (helper == null)
                         {
                             continue;
                         }
 
-                        for (int i = helperEffects.Count - 1; i >= 0; i--)
+                        var helperEffects = helper._effects;
+                        if (helperEffects != null)
                         {
-                            if (i >= helperEffects.Count)
+                            for (int i = helperEffects.Count - 1; i >= 0; i--)
                             {
-                                continue;
-                            }
-
-                            ActiveHealthController.Effect effectObj = helperEffects[i];
-                            if (IsRemovableCODEffect(effectObj))
-                            {
-                                RemoveEffectCleanly(effectObj);
-                                if (i < helperEffects.Count && helperEffects[i] != null && helperEffects[i].Pointer == effectObj.Pointer)
+                                if (i >= helperEffects.Count)
                                 {
-                                    helper.RemoveEffect(effectObj);
+                                    continue;
+                                }
+
+                                ActiveHealthController.Effect effectObj = helperEffects[i];
+                                if (IsRemovableCODEffect(effectObj))
+                                {
+                                    RemoveEffectCleanly(effectObj);
+                                    if (i < helperEffects.Count && helperEffects[i] != null && helperEffects[i].Pointer == effectObj.Pointer)
+                                    {
+                                        helper.RemoveEffect(effectObj);
+                                    }
                                 }
                             }
+                        }
+
+                        bool resetHelperCache = false;
+                        if ((clearPainTremor || healBrokenLimbs) && helper._hasFracture)
+                        {
+                            helper._hasFracture = false;
+                            resetHelperCache = true;
+                        }
+                        if ((clearPainTremor || healBleeds) && helper._hasLightBleeding)
+                        {
+                            helper._hasLightBleeding = false;
+                            resetHelperCache = true;
+                        }
+                        if ((clearPainTremor || healBleeds) && helper._hasHeavyBleeding)
+                        {
+                            helper._hasHeavyBleeding = false;
+                            resetHelperCache = true;
+                        }
+
+                        if (resetHelperCache)
+                        {
+                            helper.ResetCache();
                         }
                     }
                 }
@@ -325,6 +362,23 @@ namespace RDPrint.DadGamerMode.Features
                 timeSinceLastHit = 0f;
                 timeSinceLastHeal = 0f;
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (PauseComponent.IsPaused
+                || !dadGamerPlugin.CODModeToggle.Value
+                || dadGamerPlugin.CODBleedingDamageToggle.Value
+                || (!_needsEffectCleanup && !_externalCleanupRequested)
+                || !TryInitialize())
+            {
+                return;
+            }
+
+            _needsEffectCleanup = false;
+            _externalCleanupRequested = false;
+            _cleanupTimer = 0f;
+            ClearStatusDebuffs();
         }
 
         private void StartHealing()
