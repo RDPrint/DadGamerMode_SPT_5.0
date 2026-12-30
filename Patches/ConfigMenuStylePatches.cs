@@ -46,7 +46,12 @@ namespace RDPrint.DadGamerMode.Patches
         private static FieldInfo _categoriesField;
         private static FieldInfo _groupNameField;
         private static FieldInfo _groupSettingsField;
+        private static FieldInfo _currentShortcutField;
+        private static FieldInfo _drawerInstanceField;
         private static PropertyInfo _searchStringProp;
+        private static PropertyInfo _displayingWindowProp;
+        private static object _configManagerInstance;
+        private static object _toggleHotkeySettingEntry;
         private static object _emptySettingsList;
         private static bool _supportsCollapse;
         private static bool _heightDirty;
@@ -55,7 +60,73 @@ namespace RDPrint.DadGamerMode.Patches
         private static GUIStyle _collapsedHeaderStyle;
         private static GUIStyle _expandedHeaderStyle;
         private static GUIStyle _disableAllButtonStyle;
+        private static GUIStyle _restoreAllButtonStyle;
+        private static GUIStyle _hotkeyButtonStyle;
         private static float _lastDisableAllTime = -10f;
+        private static float _lastRestoreAllTime = -10f;
+        private static KeyCode[] _keysToCheck;
+        private static bool _isCapturingFallback;
+
+        internal static bool IsCapturingToggleHotkey
+        {
+            get
+            {
+                if (_currentShortcutField != null && _toggleHotkeySettingEntry != null)
+                {
+                    bool active = ReferenceEquals(_currentShortcutField.GetValue(null), _toggleHotkeySettingEntry);
+                    _isCapturingFallback = active;
+                    return active;
+                }
+
+                return _isCapturingFallback;
+            }
+        }
+
+        internal static void SetCapturingToggleHotkey(bool capturing)
+        {
+            _isCapturingFallback = capturing;
+            if (_currentShortcutField == null || _toggleHotkeySettingEntry == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (capturing)
+                {
+                    _currentShortcutField.SetValue(null, _toggleHotkeySettingEntry);
+                }
+                else if (ReferenceEquals(_currentShortcutField.GetValue(null), _toggleHotkeySettingEntry))
+                {
+                    _currentShortcutField.SetValue(null, null);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        internal static bool IsConfigManagerDisplaying()
+        {
+            try
+            {
+                object inst = _configManagerInstance;
+                if (inst == null && _drawerInstanceField != null)
+                {
+                    inst = _drawerInstanceField.GetValue(null);
+                }
+
+                if (inst != null && _displayingWindowProp != null && _displayingWindowProp.GetValue(inst, null) is bool open)
+                {
+                    return open;
+                }
+            }
+            catch
+            {
+            }
+
+            return false;
+        }
 
         internal static void TryEnable()
         {
@@ -83,6 +154,25 @@ namespace RDPrint.DadGamerMode.Patches
 
                 _categoriesField = AccessTools.Field(pluginDataType, "Categories");
                 _searchStringProp = AccessTools.Property(configMgrType, "SearchString");
+                _displayingWindowProp = AccessTools.Property(configMgrType, "DisplayingWindow");
+                _currentShortcutField = AccessTools.Field(drawerType, "_currentKeyboardShortcutToSet");
+                _drawerInstanceField = AccessTools.Field(drawerType, "_instance");
+
+                Type configSettingEntryType = AccessTools.TypeByName("ConfigurationManager.ConfigSettingEntry");
+                if (configSettingEntryType != null && dadGamerPlugin.ToggleAllModsHotkey != null)
+                {
+                    try
+                    {
+                        _toggleHotkeySettingEntry = Activator.CreateInstance(
+                            configSettingEntryType,
+                            new object[] { dadGamerPlugin.ToggleAllModsHotkey, null });
+                    }
+                    catch (Exception entryEx)
+                    {
+                        dadGamerPlugin.Logger?.LogWarning($"DadGamerMode: Could not create ConfigSettingEntry wrapper ({entryEx.Message})");
+                    }
+                }
+
                 Type groupDataType = _categoriesField != null && _categoriesField.FieldType.IsGenericType
                     ? _categoriesField.FieldType.GetGenericArguments()[0]
                     : pluginDataType.GetNestedType("PluginSettingsGroupData", BindingFlags.Public | BindingFlags.NonPublic);
@@ -106,6 +196,10 @@ namespace RDPrint.DadGamerMode.Patches
 
                 new DrawSinglePluginStylePatch().Enable();
                 new DrawCategoryHeaderStylePatch().Enable();
+                if (AccessTools.PropertyGetter(drawerType, "SettingKeyboardShortcut") != null)
+                {
+                    new SettingKeyboardShortcutStylePatch().Enable();
+                }
             }
             catch (Exception e)
             {
@@ -144,6 +238,10 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static void BeginPluginDraw(object configManagerInstance, object plugin)
         {
+            if (configManagerInstance != null)
+            {
+                _configManagerInstance = configManagerInstance;
+            }
             RestoreSavedGroups();
             CategoryIndex = 0;
             PrevCategoryExpanded = false;
@@ -323,17 +421,134 @@ namespace RDPrint.DadGamerMode.Patches
                 _disableAllButtonStyle.active.textColor = Color.white;
             }
 
+            if (_restoreAllButtonStyle == null)
+            {
+                _restoreAllButtonStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    padding = new RectOffset(10, 10, 5, 5)
+                };
+                _restoreAllButtonStyle.normal.textColor = new Color(0.72f, 1f, 0.78f, 1f);
+                _restoreAllButtonStyle.hover.textColor = Color.white;
+                _restoreAllButtonStyle.active.textColor = Color.white;
+            }
+
+            if (_hotkeyButtonStyle == null)
+            {
+                _hotkeyButtonStyle = new GUIStyle(GUI.skin.button)
+                {
+                    fontSize = 12,
+                    fontStyle = FontStyle.Bold,
+                    padding = new RectOffset(8, 8, 5, 5)
+                };
+                _hotkeyButtonStyle.normal.textColor = new Color(0.85f, 0.90f, 1f, 1f);
+                _hotkeyButtonStyle.hover.textColor = Color.white;
+                _hotkeyButtonStyle.active.textColor = Color.white;
+            }
+
+            bool isCapturing = IsCapturingToggleHotkey;
+            if (isCapturing)
+            {
+                GUIUtility.keyboardControl = -1;
+                IInputSystem input = UnityInput.Current;
+                if (input != null)
+                {
+                    if (_keysToCheck == null && input.SupportedKeyCodes != null)
+                    {
+                        var list = new List<KeyCode>();
+                        foreach (KeyCode k in input.SupportedKeyCodes)
+                        {
+                            if (k != KeyCode.None && k != KeyCode.Mouse0)
+                            {
+                                list.Add(k);
+                            }
+                        }
+                        _keysToCheck = list.ToArray();
+                    }
+
+                    if (_keysToCheck != null)
+                    {
+                        for (int i = 0; i < _keysToCheck.Length; i++)
+                        {
+                            KeyCode key = _keysToCheck[i];
+                            if (!input.GetKeyUp(key))
+                            {
+                                continue;
+                            }
+
+                            var mods = new List<KeyCode>();
+                            for (int m = 0; m < _keysToCheck.Length; m++)
+                            {
+                                KeyCode mod = _keysToCheck[m];
+                                if (input.GetKey(mod))
+                                {
+                                    mods.Add(mod);
+                                }
+                            }
+
+                            var bound = new BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut(key, mods.ToArray());
+                            dadGamerPlugin.ToggleAllModsHotkey.Value = bound;
+                            dadGamerPlugin.Logger?.LogInfo($"DadGamerMode: Bound On/Off hotkey to {bound}");
+                            SetCapturingToggleHotkey(false);
+                            isCapturing = false;
+                            break;
+                        }
+                    }
+                }
+            }
+
             bool recentlyDisabled = Time.unscaledTime - _lastDisableAllTime < 2.5f;
-            string label = recentlyDisabled
-                ? "Disable All Dad Gamer Mode Mods  (Done!)"
-                : "Disable All Dad Gamer Mode Mods";
+            string disableLabel = recentlyDisabled
+                ? "Disable All Mods  (Done!)"
+                : "Disable All Mods";
+
+            bool hasSavedPreset = dadGamerPlugin.HasSavedModPreset();
+            bool recentlyRestored = Time.unscaledTime - _lastRestoreAllTime < 2.5f;
+            string restoreLabel = recentlyRestored
+                ? "Restore Last Mods  (Done!)"
+                : "Restore Last Mods";
+
+            BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut currentShortcut = dadGamerPlugin.ToggleAllModsHotkey.Value;
+            bool hasHotkey = currentShortcut.MainKey != KeyCode.None;
+            string hotkeyLabel = isCapturing
+                ? "On/Off hotkey: Press any key..."
+                : (hasHotkey ? $"On/Off hotkey: {currentShortcut}" : "On/Off hotkey: None");
 
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(label, _disableAllButtonStyle, GUILayout.MinWidth(260f)))
+            if (GUILayout.Button(disableLabel, _disableAllButtonStyle, GUILayout.MinWidth(175f)))
             {
                 dadGamerPlugin.DisableAllMods();
                 _lastDisableAllTime = Time.unscaledTime;
+            }
+            GUILayout.Space(6f);
+            bool prevEnabled = GUI.enabled;
+            GUI.enabled = prevEnabled && hasSavedPreset;
+            if (GUILayout.Button(restoreLabel, _restoreAllButtonStyle, GUILayout.MinWidth(175f)))
+            {
+                if (dadGamerPlugin.RestoreLastSelectedMods())
+                {
+                    _lastRestoreAllTime = Time.unscaledTime;
+                }
+            }
+            GUI.enabled = prevEnabled;
+            GUILayout.Space(6f);
+            if (GUILayout.Button(hotkeyLabel, _hotkeyButtonStyle, GUILayout.MinWidth(140f)))
+            {
+                SetCapturingToggleHotkey(!isCapturing);
+                GUIUtility.keyboardControl = -1;
+            }
+            if (isCapturing)
+            {
+                if (GUILayout.Button("Cancel", _hotkeyButtonStyle, GUILayout.ExpandWidth(false)))
+                {
+                    SetCapturingToggleHotkey(false);
+                }
+            }
+            else if (hasHotkey && GUILayout.Button("Clear", _hotkeyButtonStyle, GUILayout.ExpandWidth(false)))
+            {
+                dadGamerPlugin.ToggleAllModsHotkey.Value = BepInEx.Unity.IL2CPP.Configuration.KeyboardShortcut.Empty;
             }
             GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
@@ -419,6 +634,24 @@ namespace RDPrint.DadGamerMode.Patches
             ConfigMenuStyleHelpers.CategoryIndex++;
             ConfigMenuStyleHelpers.PrevCategoryExpanded = isExpanded;
             return false;
+        }
+    }
+
+    internal class SettingKeyboardShortcutStylePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            Type drawerType = AccessTools.TypeByName("ConfigurationManager.SettingFieldDrawer");
+            return AccessTools.PropertyGetter(drawerType, "SettingKeyboardShortcut");
+        }
+
+        [PatchPostfix]
+        private static void Postfix(ref bool __result)
+        {
+            if (ConfigMenuStyleHelpers.IsCapturingToggleHotkey)
+            {
+                __result = true;
+            }
         }
     }
 }

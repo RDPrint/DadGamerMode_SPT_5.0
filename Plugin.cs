@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.22")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.23")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -139,6 +139,8 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> ConfettiHeadshots { get; set; }
         public static ConfigEntry<bool> PartyHornIgnoreOcclusion { get; set; }
         public static ConfigEntry<bool> KickedInTheNutsMode { get; set; }
+        public static ConfigEntry<string> SavedModPreset { get; set; }
+        public static ConfigEntry<KeyboardShortcut> ToggleAllModsHotkey { get; set; }
 
         internal static ManualLogSource Logger { get; set; }
 
@@ -148,74 +150,216 @@ namespace RDPrint.DadGamerMode
                 || (gameWorld.TryCast<HideoutGameWorld>() == null && gameWorld.TryCast<NarrateGameWorld>() == null));
         }
 
+        internal static (ConfigEntryBase Entry, object DisabledValue)[] GetManagedModEntries()
+        {
+            return new (ConfigEntryBase Entry, object DisabledValue)[]
+            {
+                (Godmode, false),
+                (NoFallingDamage, false),
+                (Keep1Health, false),
+                (IgnoreHeadShotDamage, false),
+                (PercentageHeadShotDamageOnly, false),
+                (CustomHeadDamageModeVal, 100),
+                (CustomDamageModeVal, 100),
+                (NoEquipmentDurabilityLoss, false),
+                (FasterMedSurgery, false),
+                (FasterEatingDrinking, false),
+                (HealthPoolMode, false),
+                (HealthPoolHeadshotDamagePercent, 100),
+                (CODModeToggle, false),
+                (StaminaRegenRate, "1x (Normal)"),
+                (SecondChanceMode, false),
+                (InfiniteAmmo, false),
+                (AutoReloadMagazines, false),
+                (UnlimitedGrenades, false),
+                (NoWeaponJams, false),
+                (WeaponRecoilReduction, 0),
+                (NoWeaponDurabilityLoss, false),
+                (ToggleReloadUnloadSpeed, false),
+                (IgnoreEnemyArmor, false),
+                (enemyDamageMultiplier, 1f),
+                (StormtrooperAimEnabled, false),
+                (PlayerMovementSpeedEnabled, false),
+                (InfiniteMedicalUses, false),
+                (MaxStaminaToggle, false),
+                (SkillXpGainMultiplier, "1x"),
+                (MaxEnergyToggle, false),
+                (MaxHydrationToggle, false),
+                (totalWeightReductionPercentage, 100),
+                (NoConcussionBlurTunnelVision, false),
+                (NoArmorPenalties, false),
+                (FasterLootSearch, false),
+                (FasterInteractionSpeed, false),
+                (UnlimitedKeyUses, false),
+                (InstantProductionEnabled, false),
+                (InstantConstructionEnabled, false),
+                (FreezeRaidTimer, false),
+                (SlowRaidTimerEnabled, false),
+                (PauseEnabled, false),
+                (AutoPauseOnFocusLoss, false),
+                (UseAnyExtractionPoint, false),
+                (UnlockAnyDoor, false),
+                (StoreAnyItemInAnyContainer, false),
+                (PredatorModeEnabled, false),
+                (OddJobMode, false),
+                (TinyEnemies, false),
+                (BigHeadMode, false),
+                (LaunchModeEnabled, false),
+                (TurboFireRateEnabled, false),
+                (MoonJumpEnabled, false),
+                (PaintballMode, false),
+                (ConfettiHeadshots, false),
+                (KickedInTheNutsMode, false)
+            };
+        }
+
+        private static bool IsDisabledValue(object current, object disabled)
+        {
+            if (current == null || disabled == null)
+            {
+                return Equals(current, disabled);
+            }
+
+            if (current is float cf && disabled is float df)
+            {
+                return Math.Abs(cf - df) < 0.0001f;
+            }
+
+            return Equals(current, disabled);
+        }
+
         internal static void DisableAllMods()
         {
-            Godmode.Value = false;
-            NoFallingDamage.Value = false;
-            Keep1Health.Value = false;
-            IgnoreHeadShotDamage.Value = false;
-            PercentageHeadShotDamageOnly.Value = false;
-            CustomHeadDamageModeVal.Value = 100;
-            CustomDamageModeVal.Value = 100;
-            NoEquipmentDurabilityLoss.Value = false;
-            FasterMedSurgery.Value = false;
-            FasterEatingDrinking.Value = false;
-            HealthPoolMode.Value = false;
-            HealthPoolHeadshotDamagePercent.Value = 100;
+            var entries = GetManagedModEntries();
+            var activePairs = new System.Collections.Generic.List<string>();
 
-            CODModeToggle.Value = false;
-            StaminaRegenRate.Value = "1x (Normal)";
-            SecondChanceMode.Value = false;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                ConfigEntryBase entry = entries[i].Entry;
+                object disabledVal = entries[i].DisabledValue;
+                if (entry == null)
+                {
+                    continue;
+                }
 
-            InfiniteAmmo.Value = false;
-            AutoReloadMagazines.Value = false;
-            UnlimitedGrenades.Value = false;
-            NoWeaponJams.Value = false;
-            WeaponRecoilReduction.Value = 0;
-            NoWeaponDurabilityLoss.Value = false;
-            ToggleReloadUnloadSpeed.Value = false;
+                if (!IsDisabledValue(entry.BoxedValue, disabledVal))
+                {
+                    string serialized = entry.GetSerializedValue() ?? string.Empty;
+                    activePairs.Add($"{entry.Definition.Section}|{entry.Definition.Key}={Uri.EscapeDataString(serialized)}");
+                }
+            }
 
-            IgnoreEnemyArmor.Value = false;
-            enemyDamageMultiplier.Value = 1f;
-            StormtrooperAimEnabled.Value = false;
+            // Only overwrite the saved preset when at least one mod was actually active
+            if (activePairs.Count > 0 && SavedModPreset != null)
+            {
+                SavedModPreset.Value = string.Join(";", activePairs);
+            }
 
-            PlayerMovementSpeedEnabled.Value = false;
-            InfiniteMedicalUses.Value = false;
-            MaxStaminaToggle.Value = false;
-            SkillXpGainMultiplier.Value = "1x";
-            MaxEnergyToggle.Value = false;
-            MaxHydrationToggle.Value = false;
-            totalWeightReductionPercentage.Value = 100;
-            NoConcussionBlurTunnelVision.Value = false;
-            NoArmorPenalties.Value = false;
+            for (int i = 0; i < entries.Length; i++)
+            {
+                ConfigEntryBase entry = entries[i].Entry;
+                if (entry != null && !IsDisabledValue(entry.BoxedValue, entries[i].DisabledValue))
+                {
+                    entry.BoxedValue = entries[i].DisabledValue;
+                }
+            }
 
-            FasterLootSearch.Value = false;
-            FasterInteractionSpeed.Value = false;
-            UnlimitedKeyUses.Value = false;
+            TriggerToggleBanner(false);
+        }
 
-            InstantProductionEnabled.Value = false;
-            InstantConstructionEnabled.Value = false;
+        internal static bool HasSavedModPreset()
+        {
+            return SavedModPreset != null && !string.IsNullOrWhiteSpace(SavedModPreset.Value);
+        }
 
-            FreezeRaidTimer.Value = false;
-            SlowRaidTimerEnabled.Value = false;
+        internal static bool HasAnyActiveMod()
+        {
+            var entries = GetManagedModEntries();
+            for (int i = 0; i < entries.Length; i++)
+            {
+                ConfigEntryBase entry = entries[i].Entry;
+                if (entry != null && !IsDisabledValue(entry.BoxedValue, entries[i].DisabledValue))
+                {
+                    return true;
+                }
+            }
 
-            PauseEnabled.Value = false;
-            AutoPauseOnFocusLoss.Value = false;
+            return false;
+        }
 
-            UseAnyExtractionPoint.Value = false;
+        internal static bool ToggleAllMods()
+        {
+            if (HasAnyActiveMod())
+            {
+                DisableAllMods();
+                Logger?.LogInfo("DadGamerMode: Disabled all mods via hotkey.");
+                return false;
+            }
 
-            UnlockAnyDoor.Value = false;
-            StoreAnyItemInAnyContainer.Value = false;
-            PredatorModeEnabled.Value = false;
-            OddJobMode.Value = false;
-            TinyEnemies.Value = false;
-            BigHeadMode.Value = false;
-            LaunchModeEnabled.Value = false;
-            TurboFireRateEnabled.Value = false;
-            MoonJumpEnabled.Value = false;
-            PaintballMode.Value = false;
-            ConfettiHeadshots.Value = false;
-            KickedInTheNutsMode.Value = false;
+            if (RestoreLastSelectedMods())
+            {
+                Logger?.LogInfo("DadGamerMode: Restored last selected mods via hotkey.");
+                return true;
+            }
+
+            return false;
+        }
+
+        internal static void TriggerToggleBanner(bool enabled)
+        {
+            ModToggleHotkeyComponent.ShowBanner(enabled);
+        }
+
+        internal static bool RestoreLastSelectedMods()
+        {
+            if (!HasSavedModPreset())
+            {
+                return false;
+            }
+
+            var entries = GetManagedModEntries();
+            var lookup = new System.Collections.Generic.Dictionary<string, ConfigEntryBase>(StringComparer.Ordinal);
+            for (int i = 0; i < entries.Length; i++)
+            {
+                ConfigEntryBase entry = entries[i].Entry;
+                if (entry != null)
+                {
+                    lookup[$"{entry.Definition.Section}|{entry.Definition.Key}"] = entry;
+                }
+            }
+
+            string[] tokens = SavedModPreset.Value.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            int restoredCount = 0;
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                int eqIndex = tokens[i].IndexOf('=');
+                if (eqIndex <= 0)
+                {
+                    continue;
+                }
+
+                string id = tokens[i].Substring(0, eqIndex);
+                string rawVal = Uri.UnescapeDataString(tokens[i].Substring(eqIndex + 1));
+                if (lookup.TryGetValue(id, out ConfigEntryBase entry))
+                {
+                    try
+                    {
+                        entry.SetSerializedValue(rawVal);
+                        restoredCount++;
+                    }
+                    catch (Exception e)
+                    {
+                        Logger?.LogWarning($"DadGamerMode: Could not restore '{id}' = '{rawVal}': {e.Message}");
+                    }
+                }
+            }
+
+            if (restoredCount > 0)
+            {
+                TriggerToggleBanner(true);
+            }
+
+            return restoredCount > 0;
         }
 
         public override void Load()
@@ -640,6 +784,14 @@ namespace RDPrint.DadGamerMode
             KickedInTheNutsMode = Config.Bind(miscCat, "Kicked in the Nuts Mode", false, new ConfigDescription("Pitch-shifts all AI dialogue lines (Scavs, PMCs, Raiders, Rogues, and Bosses) so everyone sounds hilariously squeaky",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Kicked in the Nuts Mode", IsAdvanced = false, Order = 1 }));
 
+            SavedModPreset = Config.Bind(miscCat, "Saved Mod Preset", string.Empty, new ConfigDescription("Internal persisted snapshot of your last active DadGamerMode settings before clicking Disable All",
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 0 }));
+
+            ToggleAllModsHotkey = Config.Bind(miscCat, "Toggle All Mods Hotkey", KeyboardShortcut.Empty, new ConfigDescription("Hotkey to toggle all DadGamerMode mods off and restore your last selected mods",
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 0 }));
+
+            AddComponent<ModToggleHotkeyComponent>();
+
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
@@ -651,6 +803,8 @@ namespace RDPrint.DadGamerMode
             new DestroyBodyPartPatch().Enable();
             new DoPainPatch().Enable();
             new DoFracturePatch().Enable();
+            new RestoreBodyPartPatch().Enable();
+            new BodyPartHealHelperUpdateCachePatch().Enable();
             new TryToKillAfterDestroyPartPatch().Enable();
             new KillPatch().Enable();
             new ArmorApplyDurabilityDamagePatch().Enable();
@@ -794,6 +948,99 @@ namespace RDPrint.DadGamerMode
                 LootingTweaksHelpers.ApplyContainerOpenDelay();
                 RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             }
+        }
+    }
+
+    internal class ModToggleHotkeyComponent : MonoBehaviour
+    {
+        private const float BannerDurationSeconds = 2f;
+
+        private static string _bannerText = string.Empty;
+        private static float _bannerRemaining;
+        private static bool _bannerEnabled;
+        private GUIStyle _bannerStyle;
+
+        public ModToggleHotkeyComponent(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        internal static void ShowBanner(bool enabled)
+        {
+            _bannerEnabled = enabled;
+            _bannerText = enabled ? "Dad Gamer Mode Enabled" : "Dad Gamer Mode Disabled";
+            _bannerRemaining = BannerDurationSeconds;
+        }
+
+        private void Update()
+        {
+            if (_bannerRemaining > 0f)
+            {
+                _bannerRemaining = Mathf.Max(0f, _bannerRemaining - Time.unscaledDeltaTime);
+                if (_bannerRemaining <= 0f)
+                {
+                    _bannerText = string.Empty;
+                }
+            }
+
+            if (ConfigMenuStyleHelpers.IsCapturingToggleHotkey)
+            {
+                if (!ConfigMenuStyleHelpers.IsConfigManagerDisplaying())
+                {
+                    ConfigMenuStyleHelpers.SetCapturingToggleHotkey(false);
+                }
+                return;
+            }
+
+            KeyboardShortcut shortcut = dadGamerPlugin.ToggleAllModsHotkey.Value;
+            if (shortcut.MainKey == KeyCode.None)
+            {
+                return;
+            }
+
+            // Only suppress while actively focused inside an F12 ConfigurationManager text field
+            if (ConfigMenuStyleHelpers.IsConfigManagerDisplaying() && GUIUtility.keyboardControl > 0)
+            {
+                return;
+            }
+
+            if (shortcut.IsDown())
+            {
+                dadGamerPlugin.ToggleAllMods();
+            }
+        }
+
+        private void OnGUI()
+        {
+            if (_bannerRemaining <= 0f || string.IsNullOrEmpty(_bannerText))
+            {
+                return;
+            }
+
+            int prevDepth = GUI.depth;
+            GUI.depth = -1000;
+
+            if (_bannerStyle == null)
+            {
+                _bannerStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 16,
+                    fontStyle = FontStyle.Bold
+                };
+            }
+
+            _bannerStyle.normal.textColor = _bannerEnabled
+                ? new Color(0.55f, 1f, 0.62f, 1f)
+                : new Color(1f, 0.55f, 0.55f, 1f);
+
+            const float width = 320f;
+            const float height = 38f;
+            float x = (Screen.width - width) * 0.5f;
+            float y = 28f;
+
+            GUI.Box(new Rect(x, y, width, height), string.Empty, GUI.skin.box);
+            GUI.Label(new Rect(x, y, width, height), _bannerText, _bannerStyle);
+            GUI.depth = prevDepth;
         }
     }
 }

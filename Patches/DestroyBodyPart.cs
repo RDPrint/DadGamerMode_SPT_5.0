@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Reflection;
+using Comfort.Common;
 using RDPrint.DadGamerMode;
 using EFT;
 using EFT.HealthSystem;
+using EFT.InventoryLogic;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
@@ -386,6 +388,145 @@ namespace RDPrint.DadGamerMode.Patches
             }
 
             return true;
+        }
+    }
+
+    internal class RestoreBodyPartPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ActiveHealthController), nameof(ActiveHealthController.RestoreBodyPart), new[] { typeof(EBodyPart), typeof(float) });
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(ActiveHealthController __instance, EBodyPart bodyPart, float healthPenalty, ref bool __result)
+        {
+            try
+            {
+                if (!dadGamerPlugin.HealthPoolMode.Value
+                    || (bodyPart != EBodyPart.Head && bodyPart != EBodyPart.Chest)
+                    || !HealthHelpers.IsLocalPlayer(__instance)
+                    || __instance.BodyState == null)
+                {
+                    return true;
+                }
+
+                if (!__instance.BodyState.TryGetValue(bodyPart, out var bodyState)
+                    || bodyState == null
+                    || !bodyState.IsDestroyed)
+                {
+                    __result = false;
+                    return false;
+                }
+
+                HealthValue oldHealth = bodyState.Health;
+                bodyState.IsDestroyed = false;
+
+                float reducePenalty = __instance._skills?.SurgeryReducePenalty != null
+                    ? (float)__instance._skills.SurgeryReducePenalty
+                    : 0f;
+                float effectivePenalty = healthPenalty + (1f - healthPenalty) * reducePenalty;
+                float maxHp = oldHealth != null ? oldHealth.Maximum : 1f;
+                float newMax = Mathf.Max(1f, Mathf.Ceil(maxHp * effectivePenalty));
+
+                bodyState.Health = new HealthValue(1f, newMax, 0f);
+                __instance.NetworkSyncDestroyedBodyPart(bodyPart, (EDamageType)256);
+                __instance.NetworkSyncBodyHealth(bodyPart);
+
+                if (oldHealth != null)
+                {
+                    __instance.BodyPartRestoredEventField?.Invoke(bodyPart, oldHealth.CurrentAndMaximum);
+                }
+
+                __result = true;
+                return false;
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
+
+            return true;
+        }
+    }
+
+    internal class BodyPartHealHelperUpdateCachePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(
+                typeof(BaseHealthController<ActiveHealthController.Effect>.BodyPartHealHelper),
+                nameof(BaseHealthController<ActiveHealthController.Effect>.BodyPartHealHelper.UpdateCache));
+        }
+
+        [PatchPostfix]
+        private static void Postfix(
+            BaseHealthController<ActiveHealthController.Effect>.BodyPartHealHelper __instance,
+            HealthEffectsComponent healthEffects,
+            MedKitComponent medKit,
+            float itemResourceUsageMultiplier)
+        {
+            try
+            {
+                if (!dadGamerPlugin.HealthPoolMode.Value
+                    || __instance == null
+                    || __instance._bodyState == null
+                    || !__instance._bodyState.IsDestroyed
+                    || (__instance.BodyPart != EBodyPart.Head && __instance.BodyPart != EBodyPart.Chest)
+                    || healthEffects?.DamageEffects == null
+                    || __instance._effectsToHeal == null
+                    || __instance._specsCache == null)
+                {
+                    return;
+                }
+
+                Player mainPlayer = Singleton<GameWorld>.Instantiated ? Singleton<GameWorld>.Instance?.MainPlayer : null;
+                var helpers = mainPlayer?.ActiveHealthController?._bodyPartHelpers;
+                if (helpers == null)
+                {
+                    return;
+                }
+
+                bool isLocalHelper = false;
+                for (int i = 0; i < helpers.Count; i++)
+                {
+                    var h = helpers[i];
+                    if (h != null && h.Pointer == __instance.Pointer)
+                    {
+                        isLocalHelper = true;
+                        break;
+                    }
+                }
+
+                if (!isLocalHelper)
+                {
+                    return;
+                }
+
+                if (!healthEffects.DamageEffects.TryGetValue(EDamageEffectType.DestroyedPart, out var spec))
+                {
+                    return;
+                }
+
+                float mult = itemResourceUsageMultiplier > 0f ? itemResourceUsageMultiplier : 1f;
+                if (medKit != null && medKit.HpResource < spec.Cost * mult)
+                {
+                    return;
+                }
+
+                if (!__instance._effectsToHeal.Contains(EDamageEffectType.DestroyedPart))
+                {
+                    __instance._effectsToHeal.Add(EDamageEffectType.DestroyedPart);
+                    __instance._effectsToHeal.Sort();
+                }
+
+                __instance._specsCache[EDamageEffectType.DestroyedPart] = spec;
+                __instance.CanBeHealed = true;
+            }
+            catch (Exception e)
+            {
+                Logger.LogError(e);
+            }
         }
     }
 }
