@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.28")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.29")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -59,6 +59,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> NoWeaponDurabilityLoss { get; set; }
         public static ConfigEntry<bool> InfiniteAmmo { get; set; }
         public static ConfigEntry<bool> AutoReloadMagazines { get; set; }
+        public static ConfigEntry<bool> AutoReloadRequiresAmmo { get; set; }
         public static ConfigEntry<bool> UnlimitedGrenades { get; set; }
         public static ConfigEntry<bool> InstantProductionEnabled { get; set; }
         public static ConfigEntry<bool> InstantConstructionEnabled { get; set; }
@@ -115,6 +116,7 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<bool> UseAnyExtractionPoint { get; set; }
         public static ConfigEntry<bool> UnlockAnyDoor { get; set; }
         public static ConfigEntry<bool> StoreAnyItemInAnyContainer { get; set; }
+        public static ConfigEntry<bool> EnvironmentEnjoyer { get; set; }
         public static ConfigEntry<string> UnlockMapsSelection { get; set; }
         public static ConfigEntry<bool> UnlockMapsApply { get; set; }
         public static ConfigEntry<string> UnlockedMapIds { get; set; }
@@ -202,6 +204,7 @@ namespace RDPrint.DadGamerMode
                 (UseAnyExtractionPoint, false),
                 (UnlockAnyDoor, false),
                 (StoreAnyItemInAnyContainer, false),
+                (EnvironmentEnjoyer, false),
                 (PredatorModeEnabled, false),
                 (OddJobMode, false),
                 (TinyEnemies, false),
@@ -462,10 +465,13 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = codCat, DispName = "  • Second Chance Notification", IsAdvanced = false, Order = 1 }));
 
             InfiniteAmmo = Config.Bind(gunplayCat, "Infinite Ammo", false, new ConfigDescription("Currently loaded ammo does not diminish when firing (supports magazines, chambers, revolvers, break-actions, and underbarrel launchers)",
-                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Infinite Ammo", IsAdvanced = false, Order = 9 }));
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Infinite Ammo", IsAdvanced = false, Order = 10 }));
 
             AutoReloadMagazines = Config.Bind(gunplayCat, "Auto Reload Magazines", false, new ConfigDescription("Automatically refills magazines returned to your rig, pockets, or bag during a reload even with no loose ammo (skips quick-reload drops)",
-                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Auto Reload Magazines", IsAdvanced = false, Order = 8 }));
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Auto Reload Magazines", IsAdvanced = false, Order = 9 }));
+
+            AutoReloadRequiresAmmo = Config.Bind(gunplayCat, "Auto Reload Requires Ammo in Inventory", false, new ConfigDescription("When enabled, Auto Reload Magazines only tops up magazines using compatible loose ammo carried in your inventory and depletes that ammo",
+                null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "  • Requires ammo in inventory", IsAdvanced = false, Order = 8 }));
 
             UnlimitedGrenades = Config.Bind(gunplayCat, "Unlimited Grenades", false, new ConfigDescription("Replenishes thrown frag, flashbang, smoke, and impact grenades back to your rig/pockets and keeps hotbar binds (excludes tripwires)",
                 null, new ConfigurationManagerAttributes { Category = gunplayCat, DispName = "Unlimited Grenades", IsAdvanced = false, Order = 7 }));
@@ -698,7 +704,7 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
             UnlockMapsSelection = Config.Bind(miscCat, "Unlock maps", "All Maps", new ConfigDescription("Select an individual map (or All Maps) to clear 'Route Unknown' and unlock it, then click Apply below",
-                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 24 }));
+                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 25 }));
 
             UnlockMapsApply = Config.Bind(miscCat, "Apply Map Unlock", false, new ConfigDescription("Click Apply to unlock the map selected in 'Unlock maps' (persists across raids and restarts)",
                 null, new ConfigurationManagerAttributes
@@ -707,7 +713,7 @@ namespace RDPrint.DadGamerMode
                     DispName = "  • Apply Map Unlock",
                     IsAdvanced = false,
                     HideDefaultButton = true,
-                    Order = 23,
+                    Order = 24,
                     CustomDrawer = _ =>
                     {
                         GUILayout.BeginHorizontal();
@@ -724,13 +730,16 @@ namespace RDPrint.DadGamerMode
                 }));
 
             UnlockedMapIds = Config.Bind(miscCat, "Unlocked Map IDs", string.Empty, new ConfigDescription("Internal persisted list of map IDs unlocked via Unlock maps",
-                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 22 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 23 }));
 
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 21 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 22 }));
 
             StoreAnyItemInAnyContainer = Config.Bind(miscCat, "Store any item in any container", false, new ConfigDescription("Removes item type restrictions on storage containers (secure containers, cases, rigs, backpacks, and pockets) so any item that physically fits can be stored",
-                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Store any item in any container", IsAdvanced = false, Order = 20 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Store any item in any container", IsAdvanced = false, Order = 21 }));
+
+            EnvironmentEnjoyer = Config.Bind(miscCat, "Environment Enjoyer", false, new ConfigDescription("Disables trees and bushes during raids for clear sightlines and higher FPS (changeable mid-raid)",
+                null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Environment Enjoyer", IsAdvanced = false, Order = 20 }));
 
             PredatorModeEnabled = Config.Bind(miscCat, "Predator Mode", false, new ConfigDescription("Enable full-screen thermal and night vision cycling during raids without equipping goggles (resets to Normal on raid exit)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Predator Mode", IsAdvanced = false, Order = 19 }));
@@ -799,6 +808,7 @@ namespace RDPrint.DadGamerMode
 
             NoArmorPenalties.SettingChanged += (_, _) => RecalculateEquipmentParamsPatch.RefreshLocalPlayerEquipmentParams();
             NoFoliageSlowdown.SettingChanged += (_, _) => MovementSurvivalHelpers.RefreshLocalPlayerFoliageState();
+            EnvironmentEnjoyer.SettingChanged += (_, _) => EnvironmentEnjoyerComponent.ApplySettingChanged();
             FasterInteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             InteractionSpeed.SettingChanged += (_, _) => LootingTweaksHelpers.ApplyContainerOpenDelay();
             UseAnyExtractionPoint.SettingChanged += (_, _) => ExtractHelpers.RefreshInRaid();
@@ -969,6 +979,7 @@ namespace RDPrint.DadGamerMode
                 MagReloadSpeed.Enable(__instance);
                 PauseComponent.Enable(__instance);
                 PredatorVisionComponent.Enable(__instance);
+                EnvironmentEnjoyerComponent.Enable(__instance);
                 ArcadeComponent.Enable(__instance);
                 PartyAndPaintComponent.Enable(__instance);
                 LootingTweaksHelpers.ApplyContainerOpenDelay();

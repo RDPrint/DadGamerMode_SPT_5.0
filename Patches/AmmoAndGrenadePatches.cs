@@ -18,6 +18,12 @@ namespace RDPrint.DadGamerMode.Patches
             public bool SpawnedInSession;
         }
 
+        internal struct PendingMagRefill
+        {
+            public bool HasPreferredInfo;
+            public AmmoInfo PreferredInfo;
+        }
+
         internal struct PendingGrenadeBind
         {
             public InventoryController InvController;
@@ -26,7 +32,7 @@ namespace RDPrint.DadGamerMode.Patches
         }
 
         private static readonly Dictionary<string, AmmoInfo> _lastKnownMagAmmo = new Dictionary<string, AmmoInfo>();
-        private static readonly Dictionary<string, AmmoInfo> _pendingMagRefills = new Dictionary<string, AmmoInfo>();
+        private static readonly Dictionary<string, PendingMagRefill> _pendingMagRefills = new Dictionary<string, PendingMagRefill>();
         private static readonly Dictionary<string, PendingGrenadeBind> _pendingGrenadeBinds = new Dictionary<string, PendingGrenadeBind>();
 
         internal static void ResetRaidState()
@@ -221,9 +227,14 @@ namespace RDPrint.DadGamerMode.Patches
                 return;
             }
 
-            if (TryResolveAmmoForMagazine(oldMag, nextMag, weapon, out AmmoInfo info))
+            bool hasPreferred = TryResolveAmmoForMagazine(oldMag, nextMag, weapon, out AmmoInfo info);
+            if (hasPreferred || dadGamerPlugin.AutoReloadRequiresAmmo.Value)
             {
-                _pendingMagRefills[oldMag.Id] = info;
+                _pendingMagRefills[oldMag.Id] = new PendingMagRefill
+                {
+                    HasPreferredInfo = hasPreferred,
+                    PreferredInfo = info
+                };
             }
         }
 
@@ -255,7 +266,7 @@ namespace RDPrint.DadGamerMode.Patches
                 return;
             }
 
-            if (!_pendingMagRefills.TryGetValue(oldMag.Id, out AmmoInfo info))
+            if (!_pendingMagRefills.TryGetValue(oldMag.Id, out PendingMagRefill pending))
             {
                 return;
             }
@@ -280,10 +291,209 @@ namespace RDPrint.DadGamerMode.Patches
                 return;
             }
 
-            if (AddRoundsToStackSlot(invController, oldMag.Cartridges, info.TemplateId, missing, info.SpawnedInSession))
+            if (dadGamerPlugin.AutoReloadRequiresAmmo.Value)
+            {
+                string preferredTemplateId = pending.HasPreferredInfo ? pending.PreferredInfo.TemplateId : null;
+                if (TryRefillMagazineFromInventory(invController, oldMag, preferredTemplateId, missing))
+                {
+                    RememberMagazineAmmo(oldMag);
+                    oldMag.RaiseRefreshEvent(true, true);
+                }
+
+                return;
+            }
+
+            if (pending.HasPreferredInfo
+                && AddRoundsToStackSlot(invController, oldMag.Cartridges, pending.PreferredInfo.TemplateId, missing, pending.PreferredInfo.SpawnedInSession))
             {
                 oldMag.RaiseRefreshEvent(true, true);
             }
+        }
+
+        private static bool TryRefillMagazineFromInventory(
+            InventoryController invController,
+            Magazine mag,
+            string preferredTemplateId,
+            int missing)
+        {
+            List<Ammo> compatibleAmmo = CollectCompatibleInventoryAmmo(invController, mag, preferredTemplateId);
+            if (compatibleAmmo.Count == 0)
+            {
+                return false;
+            }
+
+            int remaining = missing;
+            int totalAdded = 0;
+
+            for (int i = 0; i < compatibleAmmo.Count && remaining > 0; i++)
+            {
+                Ammo sourceAmmo = compatibleAmmo[i];
+                if (sourceAmmo == null || sourceAmmo.StackObjectsCount <= 0 || sourceAmmo.CurrentAddress == null)
+                {
+                    continue;
+                }
+
+                int available = sourceAmmo.StackObjectsCount;
+                int want = Math.Min(remaining, available);
+                int added = AddRoundsToStackSlotCount(invController, mag.Cartridges, sourceAmmo.StringTemplateId, want, sourceAmmo.SpawnedInSession);
+                if (added <= 0)
+                {
+                    continue;
+                }
+
+                DepleteAmmoStack(invController, sourceAmmo, added);
+                remaining -= added;
+                totalAdded += added;
+            }
+
+            return totalAdded > 0;
+        }
+
+        private static List<Ammo> CollectCompatibleInventoryAmmo(
+            InventoryController invController,
+            Magazine mag,
+            string preferredTemplateId)
+        {
+            var preferred = new List<Ammo>();
+            var fallback = new List<Ammo>();
+
+            InventoryEquipment equipment = invController?.Inventory?.Equipment;
+            if (equipment == null || mag == null)
+            {
+                return preferred;
+            }
+
+            EquipmentSlot[] searchSlots =
+            {
+                EquipmentSlot.TacticalVest,
+                EquipmentSlot.Pockets,
+                EquipmentSlot.Backpack,
+                EquipmentSlot.SecuredContainer
+            };
+
+            for (int i = 0; i < searchSlots.Length; i++)
+            {
+                Item slotItem = equipment.GetSlot(searchSlots[i])?.ContainedItem;
+                CompoundItem container = slotItem?.TryCast<CompoundItem>();
+                if (container != null)
+                {
+                    CollectAmmoFromCompound(container, mag, preferredTemplateId, preferred, fallback);
+                }
+            }
+
+            preferred.AddRange(fallback);
+            return preferred;
+        }
+
+        private static void CollectAmmoFromCompound(
+            CompoundItem container,
+            Magazine mag,
+            string preferredTemplateId,
+            List<Ammo> preferred,
+            List<Ammo> fallback)
+        {
+            if (container == null
+                || container.TryCast<Weapon>() != null
+                || container.TryCast<Magazine>() != null)
+            {
+                return;
+            }
+
+            if (container.Grids != null)
+            {
+                for (int g = 0; g < container.Grids.Length; g++)
+                {
+                    var itemsList = container.Grids[g]?.ItemCollection?.ItemsList;
+                    if (itemsList == null)
+                    {
+                        continue;
+                    }
+
+                    for (int idx = 0; idx < itemsList.Count; idx++)
+                    {
+                        ClassifyOrRecurseItem(itemsList[idx], mag, preferredTemplateId, preferred, fallback);
+                    }
+                }
+            }
+
+            if (container.Slots != null)
+            {
+                for (int s = 0; s < container.Slots.Length; s++)
+                {
+                    Item nested = container.Slots[s]?.ContainedItem;
+                    if (nested != null)
+                    {
+                        ClassifyOrRecurseItem(nested, mag, preferredTemplateId, preferred, fallback);
+                    }
+                }
+            }
+        }
+
+        private static void ClassifyOrRecurseItem(
+            Item item,
+            Magazine mag,
+            string preferredTemplateId,
+            List<Ammo> preferred,
+            List<Ammo> fallback)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            Ammo ammo = item.TryCast<Ammo>();
+            if (ammo != null)
+            {
+                if (ammo.StackObjectsCount > 0
+                    && !string.IsNullOrEmpty(ammo.StringTemplateId)
+                    && mag.CheckCompatibility(ammo)
+                    && (mag.Cartridges == null || mag.Cartridges.CheckCompatibility(ammo)))
+                {
+                    if (!string.IsNullOrEmpty(preferredTemplateId)
+                        && string.Equals(ammo.StringTemplateId, preferredTemplateId, StringComparison.Ordinal))
+                    {
+                        preferred.Add(ammo);
+                    }
+                    else
+                    {
+                        fallback.Add(ammo);
+                    }
+                }
+
+                return;
+            }
+
+            CompoundItem nestedContainer = item.TryCast<CompoundItem>();
+            if (nestedContainer != null)
+            {
+                CollectAmmoFromCompound(nestedContainer, mag, preferredTemplateId, preferred, fallback);
+            }
+        }
+
+        private static void DepleteAmmoStack(InventoryController invController, Ammo sourceAmmo, int countUsed)
+        {
+            if (invController == null || sourceAmmo == null || countUsed <= 0)
+            {
+                return;
+            }
+
+            if (countUsed >= sourceAmmo.StackObjectsCount)
+            {
+                OperationResult<RemoveResult> removeResult = ItemManipulator.Remove(sourceAmmo, invController, false);
+                if (removeResult != null && removeResult.Succeeded && removeResult.Value != null)
+                {
+                    removeResult.Value.RaiseEvents(invController, CommandStatus.Begin);
+                    removeResult.Value.RaiseEvents(invController, CommandStatus.Succeed);
+                    return;
+                }
+
+                sourceAmmo.StackObjectsCount = 0;
+                sourceAmmo.RaiseRefreshEvent(true, true);
+                return;
+            }
+
+            sourceAmmo.StackObjectsCount -= countUsed;
+            sourceAmmo.RaiseRefreshEvent(true, true);
         }
 
         internal static bool TryCreateAmmo(InventoryController invController, string templateId, int count, bool spawnedInSession, out Ammo ammo)
@@ -311,19 +521,24 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static bool AddRoundsToStackSlot(InventoryController invController, StackSlot slot, string templateId, int countToAdd, bool spawnedInSession)
         {
+            return AddRoundsToStackSlotCount(invController, slot, templateId, countToAdd, spawnedInSession) > 0;
+        }
+
+        internal static int AddRoundsToStackSlotCount(InventoryController invController, StackSlot slot, string templateId, int countToAdd, bool spawnedInSession)
+        {
             if (invController == null || slot == null || string.IsNullOrEmpty(templateId) || countToAdd <= 0)
             {
-                return false;
+                return 0;
             }
 
             int roomInMag = Math.Max(0, slot.MaxCount - slot.Count);
             int remaining = Math.Min(countToAdd, roomInMag);
             if (remaining <= 0)
             {
-                return false;
+                return 0;
             }
 
-            bool addedAny = false;
+            int addedCount = 0;
 
             // Top up existing stack in place when matching template & below StackMaxSize to avoid allocating extra IDs
             if (slot.Count > 0 && slot.Last != null)
@@ -336,7 +551,7 @@ namespace RDPrint.DadGamerMode.Patches
                     {
                         last.StackObjectsCount += addToExisting;
                         remaining -= addToExisting;
-                        addedAny = true;
+                        addedCount += addToExisting;
                     }
                 }
             }
@@ -355,10 +570,10 @@ namespace RDPrint.DadGamerMode.Patches
                 }
 
                 remaining -= freshStack.StackObjectsCount;
-                addedAny = true;
+                addedCount += freshStack.StackObjectsCount;
             }
 
-            return addedAny;
+            return addedCount;
         }
 
         internal static bool AddSingleRoundToChamber(InventoryController invController, Slot chamberSlot, string templateId, bool spawnedInSession)
