@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.27")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.28")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -813,7 +813,17 @@ namespace RDPrint.DadGamerMode
             new PainStartedPatch().Enable();
             new BleedingStartedPatch().Enable();
             new RestoreBodyPartPatch().Enable();
-            new BodyPartHealHelperUpdateCachePatch().Enable();
+            new ItemContextInteractionsHealAvailablePatch().Enable();
+            new ItemContextInteractionsIsActivePatch().Enable();
+            new ItemContextInteractionsIsInteractivePatch().Enable();
+            new ItemUiContextUseItemPatch().Enable();
+            new GamePlayerOwnerMakeBindActionPatch().Enable();
+            new HealthBarButtonOnPointerEnterPatch().Enable();
+            new HealthBarButtonOnDropPatch().Enable();
+            new PlayerHealthControllerApplyItemListPatch().Enable();
+            new PlayerHealthControllerApplyItemSinglePatch().Enable();
+            new SurgicalDoMedEffectPatch().Enable();
+            new SurgicalMedEffectRestoredPatch().Enable();
             new TryToKillAfterDestroyPartPatch().Enable();
             new KillPatch().Enable();
             new ArmorApplyDurabilityDamagePatch().Enable();
