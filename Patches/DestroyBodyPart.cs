@@ -219,6 +219,11 @@ namespace RDPrint.DadGamerMode.Patches
                         return false;
                     }
 
+                    if (HealthHelpers.ShouldClampLimbAtOneHp(__instance, bodyPart))
+                    {
+                        return false;
+                    }
+
                     if (SecondChanceHelpers.IsGraceActiveFor(__instance))
                     {
                         return false;

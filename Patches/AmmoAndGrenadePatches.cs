@@ -263,7 +263,7 @@ namespace RDPrint.DadGamerMode.Patches
             _pendingMagRefills.Remove(oldMag.Id);
 
             // If the reload was interrupted/cancelled before the magazine moved out of the weapon, don't refill it.
-            if (oldMag.Parent?.Container?.ParentItem?.TryCast<Weapon>() != null)
+            if (oldMag.CurrentAddress == null || oldMag.Parent?.Container?.ParentItem?.TryCast<Weapon>() != null)
             {
                 return;
             }
@@ -857,27 +857,6 @@ namespace RDPrint.DadGamerMode.Patches
         }
     }
 
-    internal class ReloadExternalMagOnPuttedToRigPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(Player.FirearmController.ReloadExternalMagOperation), nameof(Player.FirearmController.ReloadExternalMagOperation.OnMagPuttedToRig));
-        }
-
-        [PatchPostfix]
-        private static void Postfix(Player.FirearmController.ReloadExternalMagOperation __instance)
-        {
-            try
-            {
-                AmmoAndGrenadeHelpers.TryProcessPendingMagazineRefill(__instance);
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e);
-            }
-        }
-    }
-
     internal class ReloadExternalMagSwitchToIdlingPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -885,8 +864,8 @@ namespace RDPrint.DadGamerMode.Patches
             return AccessTools.Method(typeof(Player.FirearmController.ReloadExternalMagOperation), nameof(Player.FirearmController.ReloadExternalMagOperation.SwitchToIdlingState));
         }
 
-        [PatchPrefix]
-        private static void Prefix(Player.FirearmController.ReloadExternalMagOperation __instance)
+        [PatchPostfix]
+        private static void Postfix(Player.FirearmController.ReloadExternalMagOperation __instance)
         {
             try
             {

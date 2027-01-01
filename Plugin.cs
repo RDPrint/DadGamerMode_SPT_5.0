@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.26")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.27")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -844,7 +844,6 @@ namespace RDPrint.DadGamerMode
             new FireOnlyBarrelPrepareShotPatch().Enable();
             new LauncherFireOnFireEventPatch().Enable();
             new ReloadExternalMagResultRunPatch().Enable();
-            new ReloadExternalMagOnPuttedToRigPatch().Enable();
             new ReloadExternalMagSwitchToIdlingPatch().Enable();
             new PlayerThrowGrenadePatch().Enable();
             new DiscardResultRaiseEventsPatch().Enable();
