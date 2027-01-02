@@ -17,7 +17,7 @@ using VersionChecker;
 
 namespace RDPrint.DadGamerMode
 {
-    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.0.30")]
+    [BepInPlugin("com.rdprint.DadGamerMode", "RDPrint-DadGamerMode", "5.1.0")]
     [BepInDependency("com.sptushonka.core")]
     public class dadGamerPlugin : BasePlugin
     {
@@ -121,6 +121,10 @@ namespace RDPrint.DadGamerMode
         public static ConfigEntry<string> UnlockMapsSelection { get; set; }
         public static ConfigEntry<bool> UnlockMapsApply { get; set; }
         public static ConfigEntry<string> UnlockedMapIds { get; set; }
+        public static ConfigEntry<string> WeatherSelection { get; set; }
+        public static ConfigEntry<bool> WeatherApply { get; set; }
+        public static ConfigEntry<string> TimeOfDaySelection { get; set; }
+        public static ConfigEntry<bool> TimeOfDayApply { get; set; }
         public static ConfigEntry<bool> PredatorModeEnabled { get; set; }
         public static ConfigEntry<KeyboardShortcut> PredatorModeHotkey { get; set; }
         public static ConfigEntry<bool> PredatorModeBanner { get; set; }
@@ -709,7 +713,7 @@ namespace RDPrint.DadGamerMode
                 null, new ConfigurationManagerAttributes { Category = extractCat, DispName = "Use any extraction point", IsAdvanced = false, Order = 1 }));
 
             UnlockMapsSelection = Config.Bind(miscCat, "Unlock maps", "All Maps", new ConfigDescription("Select an individual map (or All Maps) to clear 'Route Unknown' and unlock it, then click Apply below",
-                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 25 }));
+                new AcceptableValueList<string>(MapUnlockHelpers.MapOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock maps", IsAdvanced = false, Order = 29 }));
 
             UnlockMapsApply = Config.Bind(miscCat, "Apply Map Unlock", false, new ConfigDescription("Click Apply to unlock the map selected in 'Unlock maps' (persists across raids and restarts)",
                 null, new ConfigurationManagerAttributes
@@ -718,7 +722,7 @@ namespace RDPrint.DadGamerMode
                     DispName = "  • Apply Map Unlock",
                     IsAdvanced = false,
                     HideDefaultButton = true,
-                    Order = 24,
+                    Order = 28,
                     CustomDrawer = _ =>
                     {
                         GUILayout.BeginHorizontal();
@@ -735,7 +739,59 @@ namespace RDPrint.DadGamerMode
                 }));
 
             UnlockedMapIds = Config.Bind(miscCat, "Unlocked Map IDs", string.Empty, new ConfigDescription("Internal persisted list of map IDs unlocked via Unlock maps",
-                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 23 }));
+                null, new ConfigurationManagerAttributes { Category = miscCat, Browsable = false, IsAdvanced = true, Order = 27 }));
+
+            WeatherSelection = Config.Bind(miscCat, "Weather Changer", "Clear Day", new ConfigDescription("Select a weather preset and click Apply below while in a raid",
+                new AcceptableValueList<string>(WeatherAndTimeHelpers.WeatherOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "Weather", IsAdvanced = false, Order = 26 }));
+
+            WeatherApply = Config.Bind(miscCat, "Apply Weather", false, new ConfigDescription("Click Apply to change the current in-raid weather immediately",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = miscCat,
+                    DispName = "  • Apply Weather",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 25,
+                    CustomDrawer = _ =>
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Apply", GUILayout.MinWidth(90f), GUILayout.ExpandWidth(true)))
+                        {
+                            WeatherAndTimeHelpers.ApplyWeather(WeatherSelection.Value);
+                        }
+                        if (!string.IsNullOrEmpty(WeatherAndTimeHelpers.WeatherStatus) && Time.unscaledTime - WeatherAndTimeHelpers.WeatherStatusTime < 4f)
+                        {
+                            GUILayout.Label(WeatherAndTimeHelpers.WeatherStatus, GUILayout.ExpandWidth(false));
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                }));
+
+            TimeOfDaySelection = Config.Bind(miscCat, "In-Game Time", "12:00 (Midday / Day)", new ConfigDescription("Select an in-game time of day (3-hour blocks on 24-hour clock) and click Apply below without affecting the raid countdown timer",
+                new AcceptableValueList<string>(WeatherAndTimeHelpers.TimeOfDayOptions), new ConfigurationManagerAttributes { Category = miscCat, DispName = "In-Game Time", IsAdvanced = false, Order = 24 }));
+
+            TimeOfDayApply = Config.Bind(miscCat, "Apply In-Game Time", false, new ConfigDescription("Click Apply to change the in-game sun/sky time without affecting your raid extract timer",
+                null, new ConfigurationManagerAttributes
+                {
+                    Category = miscCat,
+                    DispName = "  • Apply In-Game Time",
+                    IsAdvanced = false,
+                    HideDefaultButton = true,
+                    Order = 23,
+                    CustomDrawer = _ =>
+                    {
+                        GUILayout.BeginHorizontal();
+                        if (GUILayout.Button("Apply", GUILayout.MinWidth(90f), GUILayout.ExpandWidth(true)))
+                        {
+                            WeatherAndTimeHelpers.ApplyTimeOfDay(TimeOfDaySelection.Value);
+                        }
+                        if (!string.IsNullOrEmpty(WeatherAndTimeHelpers.TimeStatus) && Time.unscaledTime - WeatherAndTimeHelpers.TimeStatusTime < 4f)
+                        {
+                            GUILayout.Label(WeatherAndTimeHelpers.TimeStatus, GUILayout.ExpandWidth(false));
+                        }
+                        GUILayout.EndHorizontal();
+                    }
+                }));
 
             UnlockAnyDoor = Config.Bind(miscCat, "Unlock any door", false, new ConfigDescription("Unlock any key-locked or keycard door, trunk, or locked container without needing the key or keycard in your inventory (excludes non-key power/map-edge doors)",
                 null, new ConfigurationManagerAttributes { Category = miscCat, DispName = "Unlock any door", IsAdvanced = false, Order = 22 }));
