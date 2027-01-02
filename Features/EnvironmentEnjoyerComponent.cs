@@ -231,7 +231,7 @@ namespace RDPrint.DadGamerMode.Features
                 if (Singleton<GameWorld>.Instantiated && Singleton<GameWorld>.Instance?.MainPlayer?.MovementContext != null)
                 {
                     MovementContext mc = Singleton<GameWorld>.Instance.MainPlayer.MovementContext;
-                    MovementSurvivalHelpers.ClearFoliageAndHazardState(mc);
+                    MovementSurvivalHelpers.ClearFoliageState(mc);
                     mc.RefreshObstacleRestrictions();
                     mc.UpdateSpeedLimit();
                 }

@@ -258,21 +258,37 @@ namespace RDPrint.DadGamerMode.Patches
 
         internal static bool ShouldBlockEnvironmentalSpeedLimit(MovementContext mc, Player.ESpeedLimit cause)
         {
-            if (!dadGamerPlugin.NoFoliageSlowdown.Value || !IsLocalMovementContext(mc))
+            if (!IsLocalMovementContext(mc))
             {
                 return false;
             }
 
-            if (cause != Player.ESpeedLimit.BarbedWire && cause != Player.ESpeedLimit.Swamp)
+            if (cause == Player.ESpeedLimit.Swamp)
             {
-                return false;
+                if (!dadGamerPlugin.NoSwampSlowdown.Value)
+                {
+                    return false;
+                }
+
+                mc.RemoveStateSpeedLimit(cause);
+                return true;
             }
 
-            mc.RemoveStateSpeedLimit(cause);
-            return true;
+            if (cause == Player.ESpeedLimit.BarbedWire)
+            {
+                if (!dadGamerPlugin.NoFoliageSlowdown.Value)
+                {
+                    return false;
+                }
+
+                mc.RemoveStateSpeedLimit(cause);
+                return true;
+            }
+
+            return false;
         }
 
-        internal static void ClearFoliageAndHazardState(MovementContext mc)
+        internal static void ClearFoliageState(MovementContext mc)
         {
             if (mc == null)
             {
@@ -281,18 +297,44 @@ namespace RDPrint.DadGamerMode.Patches
 
             mc._bushZoneCount = 0;
             mc._disablesVaultingByObstacles = false;
-            if (mc._enteredObstacles != null && mc._enteredObstacles.Count > 0)
+            RemoveObstaclesBySwampFlag(mc, removeSwamp: false);
+            mc.RemoveStateSpeedLimit(Player.ESpeedLimit.BarbedWire);
+        }
+
+        internal static void ClearSwampState(MovementContext mc)
+        {
+            if (mc == null)
             {
-                mc._enteredObstacles.Clear();
+                return;
             }
 
-            mc.RemoveStateSpeedLimit(Player.ESpeedLimit.BarbedWire);
+            RemoveObstaclesBySwampFlag(mc, removeSwamp: true);
             mc.RemoveStateSpeedLimit(Player.ESpeedLimit.Swamp);
         }
 
-        internal static void RefreshLocalPlayerFoliageState()
+        private static void RemoveObstaclesBySwampFlag(MovementContext mc, bool removeSwamp)
         {
-            if (!dadGamerPlugin.NoFoliageSlowdown.Value
+            var entered = mc?._enteredObstacles;
+            if (entered == null || entered.Count == 0)
+            {
+                return;
+            }
+
+            for (int i = entered.Count - 1; i >= 0; i--)
+            {
+                ObstacleCollider obstacle = entered[i];
+                if (obstacle == null || obstacle._hasSwampSpeedLimit == removeSwamp)
+                {
+                    entered.RemoveAt(i);
+                }
+            }
+        }
+
+        internal static void RefreshLocalPlayerEnvironmentalState()
+        {
+            bool clearFoliage = dadGamerPlugin.NoFoliageSlowdown.Value;
+            bool clearSwamp = dadGamerPlugin.NoSwampSlowdown.Value;
+            if ((!clearFoliage && !clearSwamp)
                 || !Singleton<GameWorld>.Instantiated
                 || Singleton<GameWorld>.Instance == null)
             {
@@ -306,7 +348,16 @@ namespace RDPrint.DadGamerMode.Patches
                 return;
             }
 
-            ClearFoliageAndHazardState(mc);
+            if (clearFoliage)
+            {
+                ClearFoliageState(mc);
+            }
+
+            if (clearSwamp)
+            {
+                ClearSwampState(mc);
+            }
+
             mc.RefreshObstacleRestrictions();
             mc.UpdateSpeedLimit();
         }
@@ -344,11 +395,21 @@ namespace RDPrint.DadGamerMode.Patches
         }
 
         [PatchPrefix]
-        private static bool Prefix(Collider col)
+        private static bool Prefix(ObstacleCollider __instance, Collider col)
         {
             try
             {
-                if (dadGamerPlugin.NoFoliageSlowdown.Value && MovementSurvivalHelpers.IsLocalPlayerCollider(col))
+                if (__instance == null || !MovementSurvivalHelpers.IsLocalPlayerCollider(col))
+                {
+                    return true;
+                }
+
+                if (__instance._hasSwampSpeedLimit)
+                {
+                    return !dadGamerPlugin.NoSwampSlowdown.Value;
+                }
+
+                if (dadGamerPlugin.NoFoliageSlowdown.Value)
                 {
                     return false;
                 }
@@ -374,9 +435,19 @@ namespace RDPrint.DadGamerMode.Patches
         {
             try
             {
-                if (dadGamerPlugin.NoFoliageSlowdown.Value && MovementSurvivalHelpers.IsLocalMovementContext(__instance))
+                if (!MovementSurvivalHelpers.IsLocalMovementContext(__instance))
                 {
-                    MovementSurvivalHelpers.ClearFoliageAndHazardState(__instance);
+                    return;
+                }
+
+                if (dadGamerPlugin.NoFoliageSlowdown.Value)
+                {
+                    MovementSurvivalHelpers.ClearFoliageState(__instance);
+                }
+
+                if (dadGamerPlugin.NoSwampSlowdown.Value)
+                {
+                    MovementSurvivalHelpers.ClearSwampState(__instance);
                 }
             }
             catch (Exception e)

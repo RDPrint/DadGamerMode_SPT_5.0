@@ -368,7 +368,8 @@ namespace RDPrint.DadGamerMode.Patches
                 EquipmentSlot.TacticalVest,
                 EquipmentSlot.Pockets,
                 EquipmentSlot.Backpack,
-                EquipmentSlot.SecuredContainer
+                EquipmentSlot.SecuredContainer,
+                EquipmentSlot.ArmorVest
             };
 
             for (int i = 0; i < searchSlots.Length; i++)
@@ -401,17 +402,46 @@ namespace RDPrint.DadGamerMode.Patches
 
             if (container.Grids != null)
             {
+                var gridSnapshot = new List<Item>();
                 for (int g = 0; g < container.Grids.Length; g++)
                 {
-                    var itemsList = container.Grids[g]?.ItemCollection?.ItemsList;
-                    if (itemsList == null)
+                    Grid grid = container.Grids[g];
+                    GridItemCollection collection = grid?.ContainedItems ?? grid?.ItemCollection;
+                    if (collection == null)
                     {
                         continue;
                     }
 
-                    for (int idx = 0; idx < itemsList.Count; idx++)
+                    gridSnapshot.Clear();
+                    var dict = collection.Items;
+                    if (dict != null && dict.Count > 0)
                     {
-                        ClassifyOrRecurseItem(itemsList[idx], mag, preferredTemplateId, preferred, fallback);
+                        foreach (var kvp in dict)
+                        {
+                            if (kvp.Key != null)
+                            {
+                                gridSnapshot.Add(kvp.Key);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        var enumerable = grid.Items;
+                        if (enumerable != null)
+                        {
+                            foreach (Item item in enumerable)
+                            {
+                                if (item != null)
+                                {
+                                    gridSnapshot.Add(item);
+                                }
+                            }
+                        }
+                    }
+
+                    for (int idx = 0; idx < gridSnapshot.Count; idx++)
+                    {
+                        ClassifyOrRecurseItem(gridSnapshot[idx], mag, preferredTemplateId, preferred, fallback);
                     }
                 }
             }
@@ -427,6 +457,32 @@ namespace RDPrint.DadGamerMode.Patches
                     }
                 }
             }
+        }
+
+        private static bool IsAmmoCompatibleWithMag(Magazine mag, Ammo ammo)
+        {
+            StackSlot cartridges = mag?.Cartridges;
+            if (cartridges == null || ammo == null)
+            {
+                return false;
+            }
+
+            var filters = cartridges.Filters;
+            if (filters != null && filters.Length > 0)
+            {
+                for (int i = 0; i < filters.Length; i++)
+                {
+                    ItemFilter filter = filters[i];
+                    if (filter != null && filter.CheckItemFilter(ammo) && !filter.CheckItemExcludedFilter(ammo))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            return cartridges.CheckCompatibility(ammo) || mag.CheckCompatibility(ammo);
         }
 
         private static void ClassifyOrRecurseItem(
@@ -446,8 +502,7 @@ namespace RDPrint.DadGamerMode.Patches
             {
                 if (ammo.StackObjectsCount > 0
                     && !string.IsNullOrEmpty(ammo.StringTemplateId)
-                    && mag.CheckCompatibility(ammo)
-                    && (mag.Cartridges == null || mag.Cartridges.CheckCompatibility(ammo)))
+                    && IsAmmoCompatibleWithMag(mag, ammo))
                 {
                     if (!string.IsNullOrEmpty(preferredTemplateId)
                         && string.Equals(ammo.StringTemplateId, preferredTemplateId, StringComparison.Ordinal))
@@ -489,6 +544,15 @@ namespace RDPrint.DadGamerMode.Patches
 
                 sourceAmmo.StackObjectsCount = 0;
                 sourceAmmo.RaiseRefreshEvent(true, true);
+                return;
+            }
+
+            OperationResult<SplitToNowhereResult> splitResult = ItemManipulator.SplitToNowhere(sourceAmmo, countUsed, invController, false);
+            if (splitResult != null && splitResult.Succeeded && splitResult.Value != null)
+            {
+                splitResult.Value.RaiseEvents(invController, CommandStatus.Begin);
+                splitResult.Value.RaiseEvents(invController, CommandStatus.Succeed);
+                sourceAmmo.RaiseRefreshEvent(true, false);
                 return;
             }
 
